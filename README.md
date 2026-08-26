@@ -1,16 +1,59 @@
-# React + Vite
+# FixBuddy
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+FixBuddy is a modern instant home-service booking platform designed to connect customers with nearby service partners quickly and efficiently.
 
-Currently, two official plugins are available:
+The project is currently under development as a team project.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+ ## Project Overview
 
-## React Compiler
+FixBuddy aims to simplify the process of finding and booking local service professionals. Customers can request services, provide necessary details, track their booking, and review completed services.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Service partners can manage incoming requests, update job status, manage availability, and track their performance.
 
-## Expanding the Oxlint configuration
+## Planned Services  
+Plumbing  
+Electrical work   
+Cleaning   
+Appliance repair  
+IT support  
+General maintenance  
+## Main User Roles  
+### Customer  
+Register and log in  
+Search and book services  
+Provide service details and location  
+Track active bookings  
+View booking history  
+Receive notifications  
+Rate and review service partners  
+### Service Partner  
+Register and log in  
+Manage availability  
+Receive service requests  
+Accept or reject bookings  
+Update job status  
+Manage assigned jobs  
+View ratings and performance  
+## Planned Features  
+  User authentication     
+  Instant service booking    
+  Service categories  
+  Partner matching  
+  Booking tracking  
+  Notifications  
+  Ratings and reviews  
+  Customer dashboard  
+  Service partner dashboard  
+  Booking history  
+  Reports and analytics  
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Technology Stack  
+
+The current project is being developed using:  
+
+React   
+JavaScript  
+JSX  
+CSS  
+React Router  
+Vite  
