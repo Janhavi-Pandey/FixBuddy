@@ -225,7 +225,7 @@ When in doubt:
 **Branch → Work → Commit → Push → Pull Request → Review → Merge**  
 
 🚫 Never push directly to `main`.
-```
+
 
 ---
 
