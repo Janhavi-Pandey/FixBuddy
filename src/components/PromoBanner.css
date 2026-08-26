@@ -1,0 +1,168 @@
+.promo {
+  padding: 0 0 80px;
+}
+
+.promo-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  background: linear-gradient(120deg, #241108 0%, #150c08 55%, #10131c 100%);
+  border: 1px solid #3a2318;
+  border-radius: var(--radius-lg);
+  padding: 30px 36px;
+  overflow: hidden;
+}
+
+.promo-card::before {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -80px;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, #ff6a3d33, transparent 70%);
+}
+
+.promo-mascot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 64px;
+  height: 84px;
+}
+
+.mascot-head {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  background: #f2b98a;
+  border-radius: 50%;
+  margin: 0 auto;
+}
+
+.mascot-eyes {
+  position: absolute;
+  top: 18px;
+  left: 10px;
+  width: 24px;
+  height: 6px;
+}
+
+.mascot-eyes::before,
+.mascot-eyes::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2a1a12;
+}
+
+.mascot-eyes::before {
+  left: 0;
+}
+
+.mascot-eyes::after {
+  right: 0;
+}
+
+.mascot-smile {
+  position: absolute;
+  bottom: 10px;
+  left: 15px;
+  width: 14px;
+  height: 7px;
+  border-radius: 0 0 14px 14px;
+  border-bottom: 2px solid #2a1a12;
+}
+
+.mascot-body {
+  width: 64px;
+  height: 46px;
+  background: var(--accent-orange);
+  border-radius: 20px 20px 10px 10px;
+  margin-top: -6px;
+  position: relative;
+}
+
+.mascot-thumb {
+  position: absolute;
+  top: 6px;
+  right: -6px;
+  width: 14px;
+  height: 14px;
+  background: #f2b98a;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(45deg);
+}
+
+.promo-copy {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+}
+
+.promo-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-orange);
+  margin-bottom: 8px;
+}
+
+.promo-copy h3 {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.promo-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff14;
+  border: 1px dashed #ffffff3d;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  transition: background 0.15s ease;
+}
+
+.promo-code:hover {
+  background: #ffffff22;
+}
+
+.promo-cta {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  background: var(--accent-orange);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 14px 26px;
+  border-radius: var(--radius-pill);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.promo-cta:hover {
+  background: #ff7c53;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 720px) {
+  .promo-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 28px 22px;
+  }
+}
