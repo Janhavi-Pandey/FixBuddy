@@ -11,8 +11,9 @@ export default function PromoBanner() {
     try {
       await navigator.clipboard.writeText(code);
     } catch {
-      /* clipboard may be unavailable; UI still confirms below */
+      /* clipboard may be unavailable */
     }
+
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
@@ -21,14 +22,12 @@ export default function PromoBanner() {
     <section className="promo">
       <div className="container">
         <div className="promo-card">
-          <div className="promo-mascot" aria-hidden="true">
-            <div className="mascot-head">
-              <div className="mascot-eyes" />
-              <div className="mascot-smile" />
-            </div>
-            <div className="mascot-body">
-              <div className="mascot-thumb" />
-            </div>
+
+          <div className="promo-mascot">
+            <img
+              src="/promo-boy.png"
+              alt="FixBuddy first booking offer"
+            />
           </div>
 
           <div className="promo-copy">
@@ -36,8 +35,14 @@ export default function PromoBanner() {
               <Sparkle size={13} />
               First booking offer!
             </span>
+
             <h3>Get 20% off on your first service</h3>
-            <button type="button" className="promo-code" onClick={handleCopy}>
+
+            <button
+              type="button"
+              className="promo-code"
+              onClick={handleCopy}
+            >
               {copied ? <Check size={13} /> : <Copy size={13} />}
               {copied ? "Copied!" : `Use code ${code}`}
             </button>
@@ -46,6 +51,7 @@ export default function PromoBanner() {
           <Link to="/book" className="promo-cta">
             Book Now
           </Link>
+
         </div>
       </div>
     </section>
