@@ -7,10 +7,15 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  background: linear-gradient(120deg, #241108 0%, #150c08 55%, #10131c 100%);
+  background: linear-gradient(
+    120deg,
+    #241108 0%,
+    #150c08 55%,
+    #10131c 100%
+  );
   border: 1px solid #3a2318;
   border-radius: var(--radius-lg);
-  padding: 30px 36px;
+  padding: 24px 36px;
   overflow: hidden;
 }
 
@@ -21,81 +26,49 @@
   top: -80px;
   width: 300px;
   height: 300px;
-  background: radial-gradient(circle, #ff6a3d33, transparent 70%);
+  background: radial-gradient(
+    circle,
+    #ff6a3d33,
+    transparent 70%
+  );
+  pointer-events: none;
 }
 
+/* New mascot image */
 .promo-mascot {
   position: relative;
   z-index: 1;
   flex-shrink: 0;
-  width: 64px;
-  height: 84px;
+  width: 120px;
+  height: 130px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-.mascot-head {
+.promo-mascot img {
+  width: 150px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  transform: translateY(8px);
+}.promo-mascot {
   position: relative;
-  width: 44px;
-  height: 44px;
-  background: #f2b98a;
-  border-radius: 50%;
-  margin: 0 auto;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 120px;
+  height: 130px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-.mascot-eyes {
-  position: absolute;
-  top: 18px;
-  left: 10px;
-  width: 24px;
-  height: 6px;
-}
-
-.mascot-eyes::before,
-.mascot-eyes::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #2a1a12;
-}
-
-.mascot-eyes::before {
-  left: 0;
-}
-
-.mascot-eyes::after {
-  right: 0;
-}
-
-.mascot-smile {
-  position: absolute;
-  bottom: 10px;
-  left: 15px;
-  width: 14px;
-  height: 7px;
-  border-radius: 0 0 14px 14px;
-  border-bottom: 2px solid #2a1a12;
-}
-
-.mascot-body {
-  width: 64px;
-  height: 46px;
-  background: var(--accent-orange);
-  border-radius: 20px 20px 10px 10px;
-  margin-top: -6px;
-  position: relative;
-}
-
-.mascot-thumb {
-  position: absolute;
-  top: 6px;
-  right: -6px;
-  width: 14px;
-  height: 14px;
-  background: #f2b98a;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(45deg);
+.promo-mascot img {
+  width: 150px;
+  height: auto;
+  display: block;
+  transform: scale(1.5);
+  transform-origin: bottom center;
 }
 
 .promo-copy {
@@ -164,5 +137,14 @@
     flex-direction: column;
     text-align: center;
     padding: 28px 22px;
+  }
+
+  .promo-mascot {
+    width: 130px;
+    height: 120px;
+  }
+
+  .promo-mascot img {
+    width: 150px;
   }
 }
