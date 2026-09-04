@@ -57,3 +57,54 @@ JSX
 CSS  
 React Router  
 Vite  
+
+# FixBuddy — Project Structure
+
+```text
+FixBuddy/
+│
+├── public/
+│   └── svg/
+│       ├── favicon.svg
+│       ├── home-img.png
+│       ├── icons.svg
+│       └── promo-boy.png
+│
+├── src/
+│   │
+│   ├── components/
+│   │   ├── Hero.jsx
+│   │   ├── Hero.css
+│   │   ├── HowItWorks.jsx
+│   │   ├── HowItWorks.css
+│   │   ├── PromoBanner.jsx
+│   │   ├── PromoBanner.css
+│   │   ├── ServicesGrid.jsx
+│   │   ├── ServicesGrid.css
+│   │   ├── StatsBar.jsx
+│   │   ├── StatsBar.css
+│   │   ├── TopBar.jsx
+│   │   └── TopBar.css
+│   │
+│   ├── data/
+│   │   └── services.js
+│   │
+│   ├── pages/
+│   │   ├── Booking.jsx
+│   │   ├── Booking.css
+│   │   ├── Home.jsx
+│   │   ├── Services.jsx
+│   │   └── Services.css
+│   │
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+│
+├── .gitignore
+├── .oxlintrc.json
+├── CONTRIBUTING.md
+├── README.md
+├── index.html
+├── package.json
+├── package-lock.json
+└── vite.config.js
