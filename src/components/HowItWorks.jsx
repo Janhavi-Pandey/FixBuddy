@@ -6,7 +6,7 @@ const icons = { ClipboardList, UserCircle2, Send, Star };
 
 export default function HowItWorks() {
   return (
-    <section className="how-it-works">
+    <section className="how-it-works" id="how-it-works">
       <div className="container">
         <div className="section-heading">
           <span className="eyebrow">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, ShieldCheck, Tag, MapPin, Clock, Smartphone } from "lucide-react";
+import { ArrowRight, Search, ShieldCheck, Tag, MapPin, Clock } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cities } from "../data/services.js";
 import "./Hero.css";
 
@@ -44,6 +45,16 @@ export default function Hero() {
         with confidence.
       </p>
 
+      <div className="hero-actions" id="partner">
+        <Link to="/services" className="hero-action-primary">
+          Book Service
+          <ArrowRight size={17} />
+        </Link>
+        <a href="#partner" className="hero-action-secondary">
+          Become a Partner
+        </a>
+      </div>
+
       <form className="search-bar" onSubmit={handleSearch}>
         <label className="search-field search-field-city">
           <MapPin size={16} className="search-icon" />
@@ -85,6 +96,7 @@ export default function Hero() {
           </li>
         ))}
       </ul>
+
     </div>
 
     <div className="hero-image">
