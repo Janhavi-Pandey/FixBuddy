@@ -1,110 +1,142 @@
 # FixBuddy
 
-FixBuddy is a modern instant home-service booking platform designed to connect customers with nearby service partners quickly and efficiently.
+FixBuddy is a home-service booking platform that connects customers with trusted local service professionals.
 
 The project is currently under development as a team project.
 
- ## Project Overview
+## Technology Stack
 
-FixBuddy aims to simplify the process of finding and booking local service professionals. Customers can request services, provide necessary details, track their booking, and review completed services.
+- React
+- JavaScript and JSX
+- CSS
+- React Router
+- Vite
+- Lucide React icons
 
-Service partners can manage incoming requests, update job status, manage availability, and track their performance.
+## Getting Started
 
-## Planned Services  
-Plumbing  
-Electrical work   
-Cleaning   
-Appliance repair  
-IT support  
-General maintenance  
-## Main User Roles  
-### Customer  
-Register and log in  
-Search and book services  
-Provide service details and location  
-Track active bookings  
-View booking history  
-Receive notifications  
-Rate and review service partners  
-### Service Partner  
-Register and log in  
-Manage availability  
-Receive service requests  
-Accept or reject bookings  
-Update job status  
-Manage assigned jobs  
-View ratings and performance  
-## Planned Features  
-  User authentication     
-  Instant service booking    
-  Service categories  
-  Partner matching  
-  Booking tracking  
-  Notifications  
-  Ratings and reviews  
-  Customer dashboard  
-  Service partner dashboard  
-  Booking history  
-  Reports and analytics  
+Install dependencies:
 
-## Technology Stack  
+```bash
+npm install
+```
 
-The current project is being developed using:  
+Start the development server:
 
-React   
-JavaScript  
-JSX  
-CSS  
-React Router  
-Vite  
+```bash
+npm run dev
+```
 
-# FixBuddy — Project Structure
+Create a production build:
+
+```bash
+npm run build
+```
+
+Run the linter:
+
+```bash
+npm run lint
+```
+
+## Current Routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Homepage |
+| `/services` | Service selection and search results |
+| `/book/:serviceId` | Booking flow for a selected service |
+| `/book` | General booking page |
+
+## Project Structure
 
 ```text
-FixBuddy/
-│
-├── public/
-│   └── svg/
-│       ├── favicon.svg
-│       ├── home-img.png
-│       ├── icons.svg
-│       └── promo-boy.png
-│
-├── src/
-│   │
-│   ├── components/
-│   │   ├── Hero.jsx
-│   │   ├── Hero.css
-│   │   ├── HowItWorks.jsx
-│   │   ├── HowItWorks.css
-│   │   ├── PromoBanner.jsx
-│   │   ├── PromoBanner.css
-│   │   ├── ServicesGrid.jsx
-│   │   ├── ServicesGrid.css
-│   │   ├── StatsBar.jsx
-│   │   ├── StatsBar.css
-│   │   ├── TopBar.jsx
-│   │   └── TopBar.css
-│   │
-│   ├── data/
-│   │   └── services.js
-│   │
-│   ├── pages/
-│   │   ├── Booking.jsx
-│   │   ├── Booking.css
-│   │   ├── Home.jsx
-│   │   ├── Services.jsx
-│   │   └── Services.css
-│   │
-│   ├── App.jsx
-│   ├── index.css
-│   └── main.jsx
-│
-├── .gitignore
-├── .oxlintrc.json
-├── CONTRIBUTING.md
-├── README.md
-├── index.html
-├── package.json
-├── package-lock.json
-└── vite.config.js
+fixbuddy/
++-- public/
+|   +-- FixBuddy-logo.png
+|   +-- home-img.png
+|   +-- promo-boy.png
+|   +-- favicon.svg
+|   `-- icons.svg
++-- src/
+|   +-- components/
+|   |   +-- Footer.jsx / Footer.css
+|   |   +-- Hero.jsx / Hero.css
+|   |   +-- HowItWorks.jsx / HowItWorks.css
+|   |   +-- PromoBanner.jsx / PromoBanner.css
+|   |   +-- ServicesGrid.jsx / ServicesGrid.css
+|   |   +-- StatsBar.jsx / StatsBar.css
+|   |   `-- TopBar.jsx / TopBar.css
+|   +-- data/
+|   |   `-- services.js
+|   +-- pages/
+|   |   +-- Home.jsx
+|   |   +-- Services.jsx / Services.css
+|   |   `-- Booking.jsx / Booking.css
+|   +-- App.jsx
+|   +-- index.css
+|   `-- main.jsx
++-- index.html
++-- package.json
++-- vite.config.js
+`-- README.md
+```
+
+### Structure Guidelines
+
+- `components/` contains reusable interface sections and their styles.
+- `pages/` contains route-level screens.
+- `data/` contains local service and application data.
+- `public/` contains static images and icons used by the interface.
+- `index.css` contains global styles and design tokens.
+- `App.jsx` defines the application routes.
+
+## Product Scope
+
+### Available in the current interface
+
+- Homepage with service search
+- Service listing page
+- Service booking page
+- Homepage service categories
+- How FixBuddy works section
+- Promotional offer section
+- Responsive navigation and footer
+
+### Planned Features
+
+- User authentication and registration
+- Customer booking history
+- Active booking tracking
+- Partner registration and dashboard
+- Partner availability management
+- Notifications
+- Ratings and reviews
+- Customer and partner reports
+
+## Planned Services
+
+- Plumbing
+- Electrical work
+- Cleaning
+- Appliance repair
+- IT support
+- General maintenance
+
+## Main User Roles
+
+### Customer
+
+- Search and book services
+- Provide service details and location
+- Track active bookings
+- View booking history
+- Rate service partners
+
+### Service Partner
+
+- Register as a professional
+- Manage availability
+- Receive and manage service requests
+- Update job status
+- View ratings and performance
