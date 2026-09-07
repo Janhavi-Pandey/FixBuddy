@@ -36,12 +36,21 @@ export default function ServicesGrid() {
                 className="service-card"
                 key={service.id}
               >
-                <span
-                  className="service-icon"
-                  style={{ background: `${service.color}22`, color: service.color }}
-                >
-                  <Icon size={22} />
-                </span>
+                {service.image ? (
+  <img
+    src={service.image}
+    alt={service.name}
+    className="service-image"
+  />
+) : (
+  <span
+    className="service-icon"
+    style={{ background: `${service.color}22` }}
+  >
+    <Icon size={22} />
+  </span>
+)}
+                
                 <h3>{service.name}</h3>
                 <p>{service.tagline}</p>
                 <span className="service-price">
