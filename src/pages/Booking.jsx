@@ -1,23 +1,40 @@
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, CalendarClock, MapPin } from "lucide-react";
 import TopBar from "../components/TopBar.jsx";
 import { services } from "../data/services.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import "./Booking.css";
 
 const slots = ["Today, 4:00 PM", "Today, 6:00 PM", "Tomorrow, 10:00 AM", "Tomorrow, 2:00 PM"];
 
 export default function Booking() {
   const { serviceId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isLoggedIn } = useAuth();
+
   const service = services.find((s) => s.id === serviceId) || services[0];
 
   const [form, setForm] = useState({
-    name: "",
+    name: user?.name || "",
     address: "",
     slot: slots[0],
     promo: "",
   });
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname)}`);
+    }
+  }, [isLoggedIn, navigate, location.pathname]);
+
+  useEffect(() => {
+    if (user?.name && !form.name) {
+      setForm((prev) => ({ ...prev, name: user.name }));
+    }
+  }, [user]);
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -30,6 +47,10 @@ export default function Booking() {
 
   const discount = form.promo.trim().toUpperCase() === "FIRST20" ? 0.2 : 0;
   const total = Math.round(service.price * (1 - discount));
+
+  if (!isLoggedIn) {
+    return null; // Will redirect via useEffect
+  }
 
   if (submitted) {
     return (
@@ -44,6 +65,10 @@ export default function Booking() {
               been sent. A verified FixBuddy pro will reach out shortly.
             </p>
             <div className="confirm-summary">
+              <div>
+                <span>Customer</span>
+                <strong>{form.name}</strong>
+              </div>
               <div>
                 <span>Service</span>
                 <strong>{service.name}</strong>

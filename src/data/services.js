@@ -6,7 +6,6 @@ export const services = [
     price: 299,
     color: "#3AA6FF",
     icon: "Wrench",
-    image: "/Plumbing.png",
   },
   {
     id: "electrical",
@@ -15,7 +14,6 @@ export const services = [
     price: 199,
     color: "#F2C230",
     icon: "Zap",
-    image: "/Electrical.png",
   },
   {
     id: "cleaning",
@@ -24,7 +22,6 @@ export const services = [
     price: 349,
     color: "#8B6BFF",
     icon: "Sparkles",
-    image: "/Cleaning.png",
   },
   {
     id: "ac-repair",
@@ -33,7 +30,6 @@ export const services = [
     price: 399,
     color: "#3AA6FF",
     icon: "Wind",
-    image: "/ACRepair.png",
   },
   {
     id: "appliance-repair",
@@ -42,7 +38,6 @@ export const services = [
     price: 299,
     color: "#F2A230",
     icon: "Cog",
-    image: "/AppRepair.png",
   },
   {
     id: "painting",
@@ -51,7 +46,6 @@ export const services = [
     price: 649,
     color: "#FF5D7A",
     icon: "PaintRoller",
-    image: "/Painting.png",
   },
   {
     id: "carpentry",
@@ -60,7 +54,6 @@ export const services = [
     price: 249,
     color: "#C77B4E",
     icon: "Hammer",
-    image: "/Carpentry.png",
   },
   {
     id: "pest-control",
@@ -69,7 +62,6 @@ export const services = [
     price: 449,
     color: "#4ED9A3",
     icon: "Bug",
-    image: "/PestControl.png",
   },
 ];
 
