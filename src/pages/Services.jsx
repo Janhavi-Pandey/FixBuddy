@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Wrench,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import TopBar from "../components/TopBar.jsx";
 import { services } from "../data/services.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import "../components/ServicesGrid.css";
 import "./Services.css";
 
@@ -22,6 +23,8 @@ const icons = { Wrench, Zap, Sparkles, Wind, Cog, PaintRoller, Hammer, Bug };
 
 export default function Services() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { isLoggedIn } = useAuth();
   const [query, setQuery] = useState(searchParams.get("q") || "");
   const city = searchParams.get("city");
 
@@ -33,6 +36,15 @@ export default function Services() {
         s.name.toLowerCase().includes(q) || s.tagline.toLowerCase().includes(q)
     );
   }, [query]);
+
+  function handleServiceClick(serviceId) {
+    const target = `/book/${serviceId}`;
+    if (isLoggedIn) {
+      navigate(target);
+    } else {
+      navigate(`/login?redirect=${encodeURIComponent(target)}`);
+    }
+  }
 
   return (
     <>
@@ -68,10 +80,11 @@ export default function Services() {
               {filtered.map((service) => {
                 const Icon = icons[service.icon];
                 return (
-                  <Link
-                    to={`/book/${service.id}`}
+                  <div
                     className="service-card"
                     key={service.id}
+                    onClick={() => handleServiceClick(service.id)}
+                    style={{ cursor: "pointer" }}
                   >
                     <span
                       className="service-icon"
@@ -93,7 +106,7 @@ export default function Services() {
                         <ArrowRight size={12} />
                       </span>
                     </span>
-                  </Link>
+                  </div>
                 );
               })}
             </div>
