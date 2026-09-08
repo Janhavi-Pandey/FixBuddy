@@ -21,7 +21,7 @@ export default function HowItWorks() {
             const Icon = icons[step.icon];
             return (
               <div className="step" key={step.id}>
-                <span className="step-icon">
+                <span className={`step-icon ${step.active ? "step-icon-active" : ""}`}>
                   <Icon size={20} />
                   <span className="step-number">{step.id}</span>
                 </span>

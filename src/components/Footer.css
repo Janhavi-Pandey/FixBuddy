@@ -67,45 +67,18 @@
 .footer-socials a {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--border);
   border-radius: 50%;
   color: var(--text-secondary);
-  background: var(--bg-card);
-  transition: all 0.25s ease;
+  transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
 }
 
 .footer-socials a:hover {
-  transform: translateY(-3px);
-}
-
-.footer-socials a.social-fb:hover {
-  color: #fff;
-  background: #1877F2;
-  border-color: #1877F2;
-  box-shadow: 0 0 14px rgba(24, 119, 242, 0.5);
-}
-
-.footer-socials a.social-insta:hover {
-  color: #fff;
-  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
-  border-color: #d6249f;
-  box-shadow: 0 0 14px rgba(214, 36, 159, 0.5);
-}
-
-.footer-socials a.social-x:hover {
-  color: #0a0d13;
-  background: #ffffff;
-  border-color: #ffffff;
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.5);
-}
-
-.footer-socials a.social-gmail:hover {
-  color: #fff;
-  background: #EA4335;
-  border-color: #EA4335;
-  box-shadow: 0 0 14px rgba(234, 67, 53, 0.5);
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
 }
 
 .footer-group-links {
