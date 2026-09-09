@@ -61,24 +61,51 @@
 .footer-socials {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
-.footer-socials a {
+.footer-socials a.social-link {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--border);
   border-radius: 50%;
+  background: var(--bg-card);
   color: var(--text-secondary);
-  transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.footer-socials a:hover {
-  color: var(--text-primary);
-  background: var(--bg-card-hover);
-  transform: translateY(-2px);
+.footer-socials a.social-link:hover {
+  transform: translateY(-3px) scale(1.08);
+}
+
+.footer-socials a.social-fb:hover {
+  color: #1877f2;
+  border-color: rgba(24, 119, 242, 0.5);
+  background: rgba(24, 119, 242, 0.12);
+  box-shadow: 0 4px 14px rgba(24, 119, 242, 0.3);
+}
+
+.footer-socials a.social-ig:hover {
+  color: #e4405f;
+  border-color: rgba(228, 64, 95, 0.5);
+  background: rgba(228, 64, 95, 0.12);
+  box-shadow: 0 4px 14px rgba(228, 64, 95, 0.3);
+}
+
+.footer-socials a.social-tw:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.25);
+}
+
+.footer-socials a.social-gm:hover {
+  color: #ea4335;
+  border-color: rgba(234, 67, 53, 0.5);
+  background: rgba(234, 67, 53, 0.12);
+  box-shadow: 0 4px 14px rgba(234, 67, 53, 0.3);
 }
 
 .footer-group-links {
