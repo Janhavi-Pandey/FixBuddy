@@ -1,23 +1,41 @@
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, CalendarClock, MapPin } from "lucide-react";
 import TopBar from "../components/TopBar.jsx";
 import { services } from "../data/services.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import "./Booking.css";
 
 const slots = ["Today, 4:00 PM", "Today, 6:00 PM", "Tomorrow, 10:00 AM", "Tomorrow, 2:00 PM"];
 
 export default function Booking() {
   const { serviceId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
   const service = services.find((s) => s.id === serviceId) || services[0];
 
   const [form, setForm] = useState({
-    name: "",
-    address: "",
+    name: user?.name || "",
+    address: user?.address || "",
     slot: slots[0],
     promo: "",
   });
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname)}`);
+    } else {
+      if (user.name && !form.name) {
+        setForm((prev) => ({ ...prev, name: user.name }));
+      }
+      if (user.address && !form.address) {
+        setForm((prev) => ({ ...prev, address: user.address }));
+      }
+    }
+  }, [user, navigate, location.pathname]);
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -30,6 +48,10 @@ export default function Booking() {
 
   const discount = form.promo.trim().toUpperCase() === "FIRST20" ? 0.2 : 0;
   const total = Math.round(service.price * (1 - discount));
+
+  if (!user) {
+    return null; // Will redirect in useEffect
+  }
 
   if (submitted) {
     return (

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Sparkle, Check, Copy } from "lucide-react";
+import { useAuth } from "../context/AuthContext.jsx";
 import "./PromoBanner.css";
 
 export default function PromoBanner() {
+  const { user } = useAuth();
   const [copied, setCopied] = useState(false);
   const code = "FIRST20";
 
@@ -18,11 +20,12 @@ export default function PromoBanner() {
     setTimeout(() => setCopied(false), 1800);
   }
 
+  const bookNowUrl = user ? "/book" : "/login?redirect=/book";
+
   return (
     <section className="promo">
       <div className="container">
         <div className="promo-card">
-
           <div className="promo-mascot">
             <img
               src="/promo-boy.png"
@@ -48,10 +51,9 @@ export default function PromoBanner() {
             </button>
           </div>
 
-          <Link to="/book" className="promo-cta">
+          <Link to={bookNowUrl} className="promo-cta">
             Book Now
           </Link>
-
         </div>
       </div>
     </section>
