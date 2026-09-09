@@ -1,22 +1,21 @@
 .topbar {
   position: sticky;
-  top: 16px;
-  z-index: 20;
-  padding: 16px 0;
-  animation: topbar-enter 0.5s ease both;
+  top: 0;
+  z-index: 1000;
+  padding: 12px 0;
+  background: rgba(10, 13, 19, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  animation: topbar-enter 0.4s ease both;
 }
 
 .topbar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 58px;
-  padding: 8px 18px 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: #0a0d13e8;
-  box-shadow: 0 12px 30px #0000002b;
-  backdrop-filter: blur(18px);
+  min-height: 52px;
+  padding: 4px 18px 4px 14px;
 }
 
 .brand {
@@ -164,7 +163,7 @@
 
 @media (max-width: 560px) {
   .topbar {
-    top: 8px;
+    top: 0;
     padding: 8px 0;
   }
 

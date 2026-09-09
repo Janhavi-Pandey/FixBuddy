@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Sparkle, Check, Copy } from "lucide-react";
+import { useAuth } from "../context/AuthContext.jsx";
 import "./PromoBanner.css";
 
 export default function PromoBanner() {
   const [copied, setCopied] = useState(false);
+  const { isLoggedIn } = useAuth();
+  const navigate = useNavigate();
   const code = "FIRST20";
 
   async function handleCopy() {
@@ -16,6 +19,14 @@ export default function PromoBanner() {
 
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  }
+
+  function handleBookNow() {
+    if (isLoggedIn) {
+      navigate("/book");
+    } else {
+      navigate("/login?redirect=/book");
+    }
   }
 
   return (
@@ -48,9 +59,14 @@ export default function PromoBanner() {
             </button>
           </div>
 
-          <Link to="/book" className="promo-cta">
+          <button
+            type="button"
+            className="promo-cta"
+            onClick={handleBookNow}
+            style={{ border: "none", cursor: "pointer" }}
+          >
             Book Now
-          </Link>
+          </button>
 
         </div>
       </div>
