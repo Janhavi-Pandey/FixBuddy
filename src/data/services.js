@@ -98,7 +98,6 @@ export const steps = [
     title: "Get Matched",
     description: "We find the best pro near you",
     icon: "Send",
-    active: true,
   },
   {
     id: 4,
