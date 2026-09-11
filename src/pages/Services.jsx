@@ -2,14 +2,6 @@ import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
-  Wrench,
-  Zap,
-  Sparkles,
-  Wind,
-  Cog,
-  PaintRoller,
-  Hammer,
-  Bug,
   ArrowRight,
   Search,
 } from "lucide-react";
@@ -17,8 +9,6 @@ import TopBar from "../components/TopBar.jsx";
 import { services } from "../data/services.js";
 import "../components/ServicesGrid.css";
 import "./Services.css";
-
-const icons = { Wrench, Zap, Sparkles, Wind, Cog, PaintRoller, Hammer, Bug };
 
 export default function Services() {
   const [searchParams] = useSearchParams();
@@ -66,22 +56,19 @@ export default function Services() {
           ) : (
             <div className="services-page-grid">
               {filtered.map((service) => {
-                const Icon = icons[service.icon];
                 return (
                   <Link
                     to={`/book/${service.id}`}
                     className="service-card"
                     key={service.id}
                   >
-                    <span
-                      className="service-icon"
-                      style={{
-                        background: `${service.color}22`,
-                        color: service.color,
-                      }}
-                    >
-                      <Icon size={22} />
-                    </span>
+                    <div className="service-image-wrapper">
+                      <img
+                        src={service.image || `/${service.icon}.png`}
+                        alt={service.name}
+                        className="service-3d-img"
+                      />
+                    </div>
                     <h3>{service.name}</h3>
                     <p>{service.tagline}</p>
                     <span className="service-price">
