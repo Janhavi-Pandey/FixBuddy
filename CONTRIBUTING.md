@@ -225,6 +225,11 @@ When in doubt:
 **Branch → Work → Commit → Push → Pull Request → Review → Merge**  
 
 🚫 Never push directly to `main`.
+## 14. Pull Request Checklist
+
+- Make sure your changes are tested.
+- Keep the pull request focused on one change.
+- Add a clear title and description.
 
 
 ---
