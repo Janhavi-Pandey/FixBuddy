@@ -229,3 +229,13 @@ When in doubt:
 
 ---
 
+14. Code Review & QA Checklist
+Before approving a pull request, reviewers must verify:
+
+Code builds without errors (npm run dev and npm run build).
+
+All dynamic 3D PNG assets in /public render correctly without broken links.
+
+Responsive design works properly on mobile (<640px) and desktop screens.
+
+No extraneous console logs, debugging lines, or untracked files are submitted.
