@@ -92,6 +92,8 @@ export default function Signup() {
         navigate("/partner-dashboard");
       } else if (redirectPath && redirectPath !== "/") {
         navigate(redirectPath);
+      } else {
+        navigate("/dashboard");
       }
     }
   }, [user, navigate, redirectPath]);
@@ -160,7 +162,7 @@ export default function Signup() {
     if (created.role === "partner") {
       navigate("/partner-dashboard");
     } else {
-      navigate(redirectPath !== "/" ? redirectPath : "/services");
+      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
 
@@ -177,7 +179,7 @@ export default function Signup() {
     if (socialUser.role === "partner") {
       navigate("/partner-dashboard");
     } else {
-      navigate(redirectPath !== "/" ? redirectPath : "/services");
+      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
 

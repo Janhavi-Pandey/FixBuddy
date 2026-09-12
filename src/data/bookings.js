@@ -1,0 +1,40 @@
+export const bookings = [
+  {
+    id: "B-8472",
+    serviceId: "plumbing",
+    serviceName: "Plumbing Visit",
+    partnerName: "Amit Singh",
+    partnerInitials: "AS",
+    date: "2026-09-12",
+    time: "10:30 AM",
+    status: "in-progress",
+    amount: 299,
+    address: "Indiranagar, Bengaluru",
+  },
+  {
+    id: "B-8391",
+    serviceId: "ac-repair",
+    serviceName: "AC Repair",
+    partnerName: "Neha Rao",
+    partnerInitials: "NR",
+    date: "2026-09-05",
+    time: "2:00 PM",
+    status: "completed",
+    amount: 399,
+    address: "Koramangala, Bengaluru",
+  },
+  {
+    id: "B-8310",
+    serviceId: "cleaning",
+    serviceName: "Home Cleaning",
+    partnerName: "Priya Menon",
+    partnerInitials: "PM",
+    date: "2026-08-28",
+    time: "11:00 AM",
+    status: "confirmed",
+    amount: 349,
+    address: "Indiranagar, Bengaluru",
+  },
+];
+
+export const upcomingBooking = bookings[0];
