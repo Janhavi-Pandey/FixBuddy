@@ -70,7 +70,7 @@ export default function ServicesGrid() {
         <div className="services-cta">
           <Link to="/services" className="view-all-btn">
             View all services
-            <ArrowRight size={15} />
+            <ArrowRight size={15} /> 
           </Link>
         </div>
       </div>
