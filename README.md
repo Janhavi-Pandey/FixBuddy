@@ -140,3 +140,10 @@ fixbuddy/
 - Receive and manage service requests
 - Update job status
 - View ratings and performance
+
+## How to Run project locally
+
+1. Clone the repository
+2. Run `npm install`
+3. Run `npm run dev`
+4. Open the local URL in your browser
