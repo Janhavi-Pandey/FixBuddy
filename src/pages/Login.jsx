@@ -79,6 +79,7 @@ export default function Login() {
     if (loggedUser.role === "partner") {
       navigate("/partner-dashboard");
     } else {
+      navigate(redirectPath);
       navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
@@ -94,6 +95,7 @@ export default function Login() {
     if (socialUser.role === "partner") {
       navigate("/partner-dashboard");
     } else {
+      navigate(redirectPath !== "/" ? redirectPath : "/services");
       navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
@@ -104,6 +106,7 @@ export default function Login() {
     if (loggedUser.role === "partner") {
       navigate("/partner-dashboard");
     } else {
+      navigate(redirectPath !== "/" ? redirectPath : "/services");
       navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
