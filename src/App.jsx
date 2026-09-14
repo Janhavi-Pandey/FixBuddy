@@ -8,7 +8,6 @@ import PartnerDashboard from "./pages/PartnerDashboard.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import CustomerDashboard from "./pages/CustomerDashboard.jsx";
 import CustomerPage from "./pages/CustomerPage.jsx";
-import { AuthProvider } from "./context/AuthContext.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
 function CustomerRoute({ children }) {
@@ -33,12 +32,6 @@ export default function App() {
         <Route path="/services" element={<Services />} />
         <Route path="/book/:serviceId" element={<Booking />} />
         <Route path="/book" element={<Booking />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/partner-dashboard" element={<PartnerDashboard />} />
-        <Route path="/services" element={<CustomerRoute><Services /></CustomerRoute>} />
-        <Route path="/book/:serviceId" element={<CustomerRoute><Booking /></CustomerRoute>} />
-        <Route path="/book" element={<CustomerRoute><Booking /></CustomerRoute>} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/partner-dashboard" element={<PartnerDashboard />} />
