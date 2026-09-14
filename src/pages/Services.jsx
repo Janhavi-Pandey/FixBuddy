@@ -1,134 +1,144 @@
-import { useState, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  Wrench,
-  Zap,
-  Sparkles,
-  Wind,
-  Cog,
-  PaintRoller,
-  Hammer,
-  Bug,
-  ArrowRight,
-  Search,
-  CalendarDays,
-  CircleHelp,
-  Home,
-  LogOut,
-  MessageCircle,
-  UserRound,
-} from "lucide-react";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Search, ArrowRight } from "lucide-react";
 import { services } from "../data/services.js";
-import Footer from "../components/Footer.jsx";
-import "../components/ServicesGrid.css";
 import "./Services.css";
-import "./CustomerDashboard.css";
-
-const icons = { Wrench, Zap, Sparkles, Wind, Cog, PaintRoller, Hammer, Bug };
 
 export default function Services() {
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get("q") || "");
-  const city = searchParams.get("city");
+  const [search, setSearch] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return services;
-    return services.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) || s.tagline.toLowerCase().includes(q)
-    );
-  }, [query]);
-
-  function handleLogout() {
-    logout();
-    navigate("/login");
-  }
+  const filteredServices = services.filter(
+    (s) =>
+      s.name.toLowerCase().includes(search.toLowerCase()) ||
+      s.tagline?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
-    <div className="customer-shell customer-services-shell">
-      <aside className="customer-sidebar">
-        <div className="customer-brand-row"><Link to="/" className="customer-brand"><img src="/FixBuddy-logo.png" alt="FixBuddy" /><span>FixBuddy</span></Link></div>
-        <nav className="dashboard-nav" aria-label="Customer dashboard">
-          <Link to="/dashboard" className="dashboard-nav-item"><Home size={18} /> Dashboard</Link>
-          <Link to="/services" className="dashboard-nav-item active"><Wrench size={18} /> Services</Link>
-          <Link to="/history" className="dashboard-nav-item"><CalendarDays size={18} /> Bookings</Link>
-          <Link to="/profile" className="dashboard-nav-item"><UserRound size={18} /> Profile</Link>
-        </nav>
-        <div className="help-card"><span className="help-icon"><CircleHelp size={18} /></span><strong>Need Help?</strong><p>Contact our 24/7 support team.</p><button type="button" className="help-button"><MessageCircle size={14} /> Chat Support</button></div>
-        <button type="button" className="dashboard-logout" onClick={handleLogout}><LogOut size={17} /> Log out</button>
-      </aside>
-      <main className="customer-main">
-        <header className="dashboard-header"><Link to="/dashboard" className="dashboard-icon-button" aria-label="Back to dashboard"><ArrowLeft size={18} /></Link><div className="dashboard-header-spacer" /><div className="header-profile"><span className="avatar avatar-orange">{user?.name?.slice(0, 1).toUpperCase()}</span><div><strong>{user?.name || "Customer"}</strong><small>Customer</small></div></div></header>
-        <section className="services-page customer-services-page">
-          <div className="container">
-          <Link to="/dashboard" className="back-link">
-            <ArrowLeft size={14} />
-            Back to dashboard
-          </Link>
+    <div className="services-page-container" style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
+      <button
+        onClick={() => navigate("/dashboard")}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "8px",
+          background: "none",
+          border: "none",
+          color: "var(--accent-orange, #ff6b00)",
+          cursor: "pointer",
+          marginBottom: "20px",
+          fontWeight: "600",
+        }}
+      >
+        <ArrowLeft size={16} /> Back to dashboard
+      </button>
 
-          <div className="services-page-heading">
-            <h1>All services{city ? ` in ${city}` : ""}</h1>
-            <p>Browse every service FixBuddy pros can help with.</p>
-          </div>
+      <div style={{ marginBottom: "28px" }}>
+        <h1 style={{ fontSize: "32px", fontWeight: "800", margin: "0 0 8px", color: "#fff" }}>All services</h1>
+        <p style={{ margin: 0, color: "var(--text-secondary, #94a3b8)", fontSize: "14px" }}>
+          Browse every service FixBuddy pros can help with.
+        </p>
+      </div>
 
-          <div className="services-page-search">
-            <Search size={16} />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search services (e.g. plumbing, painting...)"
-            />
-          </div>
+      {/* Search Bar */}
+      <div style={{ position: "relative", maxWidth: "480px", marginBottom: "32px" }}>
+        <Search size={18} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted, #64748b)" }} />
+        <input
+          type="text"
+          placeholder="Search services (e.g. plumbing, painting...)"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{
+            width: "100%",
+            padding: "12px 14px 12px 42px",
+            background: "var(--bg-raised, #111827)",
+            border: "1px solid var(--border, rgba(255,255,255,0.1))",
+            borderRadius: "12px",
+            color: "#fff",
+            fontSize: "14px",
+            outline: "none",
+          }}
+        />
+      </div>
 
-          {filtered.length === 0 ? (
-            <p className="services-empty">
-              No services match “{query}”. Try a different search.
-            </p>
-          ) : (
-            <div className="services-page-grid">
-              {filtered.map((service) => {
-                const Icon = icons[service.icon];
-                return (
-                  <Link
-                    to={`/book/${service.id}`}
-                    className="service-card"
-                    key={service.id}
-                  >
-                    <span
-                      className="service-icon"
-                      style={{
-                        background: `${service.color}22`,
-                        color: service.color,
-                      }}
-                    >
-                      <Icon size={22} />
-                    </span>
-                    <h3>{service.name}</h3>
-                    <p>{service.tagline}</p>
-                    <span className="service-price">
-                      From ₹{service.price}
-                      <span
-                        className="service-arrow"
-                        style={{ background: service.color }}
-                      >
-                        <ArrowRight size={12} />
-                      </span>
-                    </span>
-                  </Link>
-                );
-              })}
+      {/* Services Grid with Images */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+          gap: "20px",
+        }}
+      >
+        {filteredServices.map((service) => (
+          <Link
+            to={`/book/${service.id}`}
+            key={service.id}
+            style={{
+              background: "var(--bg-raised, #111827)",
+              border: "1px solid var(--border, rgba(255, 255, 255, 0.1))",
+              borderRadius: "16px",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              textDecoration: "none",
+              transition: "transform 0.2s ease, border-color 0.2s ease",
+            }}
+          >
+            {/* Image Banner */}
+            {/* Image Banner */}
+<div style={{
+  width: "100%",
+  height: "140px",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "12px",
+  background: "rgba(255, 255, 255, 0.02)"
+}}>
+  <img
+    src={service.image}
+    alt={service.name}
+    style={{
+      maxHeight: "100%",
+      maxWidth: "100%",
+      objectFit: "contain",
+      filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.3))"
+    }}
+  />
+</div>
+
+            {/* Content Details */}
+            <div style={{ padding: "16px", display: "flex", flexDirection: "column", flex: 1 }}>
+              <h3 style={{ margin: "0 0 6px", fontSize: "16px", fontWeight: "700", color: "#fff" }}>
+                {service.name}
+              </h3>
+              <p style={{ margin: "0 0 16px", fontSize: "12px", color: "var(--text-secondary, #94a3b8)", lineHeight: "1.4", flex: 1 }}>
+                {service.tagline}
+              </p>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto" }}>
+                <span style={{ fontSize: "13px", fontWeight: "700", color: "#fff" }}>
+                  From ₹{service.price}
+                </span>
+                <span
+                  style={{
+                    width: "26px",
+                    height: "26px",
+                    borderRadius: "50%",
+                    background: service.color || "var(--accent-orange, #ff6b00)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#fff",
+                  }}
+                >
+                  <ArrowRight size={13} />
+                </span>
+              </div>
             </div>
-          )}
-          </div>
-        </section>
-      </main>
-      <Footer compact />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
