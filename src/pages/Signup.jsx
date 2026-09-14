@@ -162,6 +162,7 @@ export default function Signup() {
     if (created.role === "partner") {
       navigate("/partner-dashboard");
     } else {
+      navigate(redirectPath !== "/" ? redirectPath : "/services");
       navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
@@ -179,6 +180,7 @@ export default function Signup() {
     if (socialUser.role === "partner") {
       navigate("/partner-dashboard");
     } else {
+      navigate(redirectPath !== "/" ? redirectPath : "/services");
       navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
     }
   }
