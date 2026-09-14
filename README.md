@@ -1,94 +1,92 @@
-🛠️ FixBuddy 🏠
-On-Demand Home Services Booking Platform ⚡
-Connecting households with trusted, verified local service professionals through a seamless digital experience. 🤝✨
+# 🛠️ FixBuddy 🏠
+### On-Demand Home Services Booking Platform ⚡
+*Connecting households with trusted, verified local service professionals through a seamless digital experience. 🤝✨*
 
+---
 
-📌 Project Overview 🌐
+## 📌 Project Overview 🌐
 FixBuddy addresses the modern urban challenge of finding reliable, vetted service professionals for household maintenance. 🧰 Built with standard performance-first React design patterns, the platform bridges the gap between end-customers needing immediate repairs and verified local partners looking for consistent work opportunities. 📈
 
+---
 
-✨ Features & Scope 🚀
-🟢 Currently Available
-🔍 Dynamic Service Discovery: Instant search and category filtering for household services.
+## ✨ Features & Scope 🚀
 
-📋 Context-Aware Booking Engine: Multi-step booking pipeline capturing location, scheduling, and job specifics.
+### 🟢 Currently Available
+* **🔍 Dynamic Service Discovery:** Instant search and category filtering for household services.
+* **📋 Context-Aware Booking Engine:** Multi-step booking pipeline capturing location, scheduling, and job specifics.
+* **📱 Responsive Component Architecture:** Native-like layouts optimized across mobile, tablet, and desktop displays.
+* **💡 Integrated Knowledge Sections:** Interactive breakdown of service process ("How It Works") and active promotional features.
 
-📱 Responsive Component Architecture: Native-like layouts optimized across mobile, tablet, and desktop displays.
+### 🟡 Planned Ecosystem Roadmap
+* **🔐 Identity Management:** Role-based Auth (Customer vs. Partner) with JWT/OAuth integration.
+* **📍 Real-Time Job Tracking:** Live status lifecycle updates from request acceptance to job completion.
+* **💼 Service Partner Portal:** Dedicated dashboard for schedule management, incoming request dispatch, and analytics.
+* **⭐ Trust & Safety Metrics:** Two-way review scoring, verified badge verification, and dispute resolution channels.
 
-💡 Integrated Knowledge Sections: Interactive breakdown of service process ("How It Works") and active promotional features.
+---
 
+## 🏗️ System Architecture & Data Flow 🔄
 
-🟡 Planned Ecosystem Roadmap
-🔐 Identity Management: Role-based Auth (Customer vs. Partner) with JWT/OAuth integration.
-
-📍 Real-Time Job Tracking: Live status lifecycle updates from request acceptance to job completion.
-
-💼 Service Partner Portal: Dedicated dashboard for schedule management, incoming request dispatch, and analytics.
-
-⭐ Trust & Safety Metrics: Two-way review scoring, verified badge verification, and dispute resolution channels.
-
-
-🏗️ System Architecture & Data Flow 🔄
+```text
 [ Client Browser ]
          │
          ├──► Router (React Router v6)
-         │       ├──► Public Routes  (/, /services)
-         │       └──► Booking Engine (/book, /book/:serviceId)
+         │        ├──► Public Routes  (/, /services)
+         │        └──► Booking Engine (/book, /book/:serviceId)
          │
          ├──► Component Layer (UI Render & Lucide Icons)
          │
          └──► State & Data Layer
-                 ├── Local Storage (Draft Bookings & Cache)
-                 └── Data Drivers (data/services.js Mock API Engine)
+                  ├── Local Storage (Draft Bookings & Cache)
+                  └── Data Drivers (data/services.js Mock API Engine)
+```
+
+---
+
+## 🛠️ Technology Stack 🧰
+
+| Domain | Technology | Usage |
+| :--- | :--- | :--- |
+| **Frontend Framework ⚛️** | React (v18+) | Component UI development |
+| **Build Tooling ⚡** | Vite | Ultra-fast HMR and bundle compilation |
+| **Routing 🗺️** | React Router DOM | Client-side page navigation |
+| **UI Icons 🎨** | Lucide React | Lightweight vector icons |
+| **Styling 🎯** | Modern Modular CSS | Responsive layout & design tokens (`index.css`) |
+
+---
 
 
-🛠️ Technology Stack 🧰
-Domain	                 Technology	          Usage
-Frontend Framework ⚛️	React (v18+)	     Component UI development
-Build Tooling⚡         Vite                 Ultra-fast HMR and bundle compilation
-Routing🗺️               React Router DOM     Client-side page navigation
-UI Icons🎨              Lucide React         Lightweight vector icons
-Styling🎯               Modern Modular CSS   Responsive layout & design tokens (index.css)
 
+## 👥 User Roles & Capabilities 🎭
 
-🛣️ Application Routing 📍
-Endpoint 🔗	           Route Type 🚦	  Description 📝
-/                       Public🌐          Homepage showcasing search,categories, stats, and promotional banners
-/services               Public🌐          Full service catalog with filtering and search capabilities
-/book                   Dynamic⚙️         General booking initiation screen
-/book/:serviceId        Parameterized📌   Customized booking flow pre-filled with specific service metadata
+### 🧑‍💻 Customer Persona
+* 🔎 Search, filter, and schedule home services on demand.
+* 📍 Submit detailed issue descriptions, dynamic locations, and preferred dates.
+* 📜 Access booking history and evaluate partner performance via reviews.
 
+### 👷 Service Partner Persona
+* 🛡️ Professional onboarding & service category verification.
+* 📅 Manage availability calendars and geographical service boundaries.
+* 📲 Accept/Reject job dispatches and broadcast real-time status updates (En Route 🚗, In Progress ⚙️, Completed ✅).
 
-👥 User Roles & Capabilities 🎭
-🧑‍💻 Customer Persona
-🔎 Search, filter, and schedule home services on demand.
-📍 Submit detailed issue descriptions, dynamic locations, and preferred dates.
-📜 Access booking history and evaluate partner performance via reviews.
+---
 
+## 📊 Planned Services Catalog 🛠️
 
-👷 Service Partner Persona
-🛡️ Professional onboarding & service category verification.
-📅 Manage availability calendars and geographical service boundaries.
-📲 Accept/Reject job dispatches and broadcast real-time status updates (En Route 🚗, In Progress ⚙️, Completed ✅).
+| Category 🏷️ | Scope & Capabilities 💡 | Status 🚦 |
+| :--- | :--- | :--- |
+| **🚰 Plumbing** | Pipe repairs, leak detection, fixture installations, and drain unblocking | 🟡 In Development |
+| **⚡ Electrical Work** | Wiring checks, circuit breaker fixes, appliance setup, and lighting | 🟡 In Development |
+| **🧹 Cleaning** | Deep home cleaning, carpet washing, and move-in/move-out packages | 🟡 In Development |
+| **🧺 Appliance Repair** | Fixing washing machines, refrigerators, microwaves, and AC units | 🟡 In Development |
+| **💻 IT Support** | Home network setup, Wi-Fi troubleshooting, and PC/device setup | 🟡 In Development |
+| **🔨 General Maintenance** | Carpentry, wall painting, drywall repair, and general handyman tasks | 🟡 In Development |
 
+---
 
-📊 Planned Services Catalog 🛠️
-Category 🏷️	            Scope & Capabilities 💡	                       Status 🚦
-🚰 Plumbing	               Pipe repairs, leak detection, fixture          🟡 In Development
-                           installations, and drain unblocking	
-⚡ Electrical Work	      Wiring checks, circuit breaker fixes,          🟡 In Development
-                            appliance setup, and lighting	
-🧹 Cleaning	               Deep home cleaning, carpet washing,            🟡 In Development
-                            and move-in/move-out packages	
-🧺 Appliance Repair	       Fixing washing machines, refrigerators,        🟡 In Development
-                            microwaves, and AC units	
-💻 IT Support	           Home network setup, Wi-Fi troubleshooting,     🟡 In Development
-                            and PC/device setup	
-🔨 General Maintenance	   Carpentry, wall painting, drywall repair,      🟡 In Development
-                            and general handyman tasks	
+## 📂 Repository Directory Structure 🌳
 
-
-📂 Repository Directory Structure 🌳
+```text
 fixbuddy/
 ├── 📁 public/                 # Static assets, branding logos, and favicon elements
 │   ├── 🖼️ FixBuddy-logo.png
@@ -117,31 +115,41 @@ fixbuddy/
 ├── 🌐 index.html              # HTML entry frame
 ├── 📦 package.json            # Project dependencies and script declarations
 └── ⚙️ vite.config.js          # Vite engine configuration settings
+```
 
+---
 
-🚀 Quick Start Guide ⚡
-📋 Prerequisites
-Node.js: v18.0.0 or higher 🟢
-npm: v9.0.0 or higher 📦
+## 🚀 Quick Start Guide ⚡
 
+### 📋 Prerequisites
+* **Node.js:** v18.0.0 or higher 🟢
+* **npm:** v9.0.0 or higher 📦
 
-📦 Local Setup Instructions
-1. Clone the repository:📥
-git clone https://github.com/your-username/fixbuddy.git
-cd fixbuddy
+### 📦 Local Setup Instructions
 
-2. Install project dependencies: ⚙️
-npm install
+1. **Clone the repository: 📥**
+   ```bash
+   git clone https://github.com/your-username/fixbuddy.git
+   cd fixbuddy
+   ```
 
-3. Launch the development server: 🔥
-npm run dev
+2. **Install project dependencies: ⚙️**
+   ```bash
+   npm install
+   ```
 
+3. **Launch the development server: 🔥**
+   ```bash
+   npm run dev
+   ```
 
-💻 Developer Scripts 📜
-Command💻            Purpose 🎯
-npm run dev 🚀       Starts Vite local server with Hot Module Replacement (HMR)
-npm run build 🏗️     Compiles optimized production bundle into /dist directory
-npm run lint 🔍      Runs ESLint analysis across codebase to enforce code quality
-npm run preview 👁️   Serves local production build for pre-deployment verification
+---
 
+## 💻 Developer Scripts 📜
 
+| Command 💻 | Purpose 🎯 |
+| :--- | :--- |
+| `npm run dev` 🚀 | Starts Vite local server with Hot Module Replacement (HMR) |
+| `npm run build` 🏗️ | Compiles optimized production bundle into `/dist` directory |
+| `npm run lint` 🔍 | Runs ESLint analysis across codebase to enforce code quality |
+| `npm run preview` 👁️ | Serves local production build for pre-deployment verification |
