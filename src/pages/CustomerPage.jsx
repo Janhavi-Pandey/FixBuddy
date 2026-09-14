@@ -75,18 +75,53 @@ export default function CustomerPage({ type }) {
   return (
     <div className="customer-shell customer-page-shell">
       <aside className="customer-sidebar customer-page-sidebar">
-        <div className="customer-brand-row"><Link to="/" className="customer-brand"><img src="/FixBuddy-logo.png" alt="FixBuddy" /><span>FixBuddy</span></Link></div>
-        <nav className="dashboard-nav" aria-label="Customer dashboard">
-          <Link to="/dashboard" className="dashboard-nav-item"><Home size={18} /> Dashboard</Link>
-          <Link to="/services" className="dashboard-nav-item"><Wrench size={18} /> Services</Link>
-          <Link to="/history" className={`dashboard-nav-item ${type === "history" ? "active" : ""}`}><CalendarDays size={18} /> Bookings</Link>
-          <Link to="/profile" className={`dashboard-nav-item ${type === "profile" ? "active" : ""}`}><UserRound size={18} /> Profile</Link>
-        </nav>
-        <div className="help-card"><span className="help-icon"><CircleHelp size={18} /></span><strong>Need Help?</strong><p>Contact our 24/7 support team.</p><button type="button" className="help-button"><MessageCircle size={14} /> Chat Support</button></div>
-        <button type="button" className="dashboard-logout" onClick={handleLogout}><LogOut size={17} /> Log out</button>
+        <div className="customer-brand-row">
+          <Link to="/" className="customer-brand">
+            <img src="/FixBuddy-logo.png" alt="FixBuddy" />
+            <span>FixBuddy</span>
+          </Link>
+        </div>
+      <nav className="dashboard-nav" aria-label="Customer dashboard">
+  <Link to="/dashboard" className="dashboard-nav-item">
+    <HomeIcon size={18} /> Dashboard
+  </Link>
+  <Link to="/services" className="dashboard-nav-item">
+    <Wrench size={18} /> Services
+  </Link>
+  <Link to="/history" className={`dashboard-nav-item ${type === "history" ? "active" : ""}`}>
+    <CalendarDays size={18} /> Bookings
+  </Link>
+  <Link to="/profile" className={`dashboard-nav-item ${type === "profile" ? "active" : ""}`}>
+    <UserRound size={18} /> Profile
+  </Link>
+</nav>
+        <div className="help-card">
+          <span className="help-icon">
+            <CircleHelp size={18} />
+          </span>
+          <strong>Need Help?</strong>
+          <p>Contact our 24/7 support team.</p>
+          <button type="button" className="help-button">
+            <MessageCircle size={14} /> Chat Support
+          </button>
+        </div>
+        <button type="button" className="dashboard-logout" onClick={handleLogout}>
+          <LogOut size={17} /> Log out
+        </button>
       </aside>
+
       <main className="customer-main">
-        <header className="dashboard-header"><Link to="/dashboard" className="dashboard-icon-button" aria-label="Back to dashboard"><ArrowLeft size={18} /></Link><div className="dashboard-header-spacer" /><Link to="/dashboard" className="customer-brand"><img src="/FixBuddy-logo.png" alt="FixBuddy" /><span>FixBuddy</span></Link></header>
+        <header className="dashboard-header">
+          <Link to="/dashboard" className="dashboard-icon-button" aria-label="Back to dashboard">
+            <ArrowLeft size={18} />
+          </Link>
+          <div className="dashboard-header-spacer" />
+          <Link to="/dashboard" className="customer-brand">
+            <img src="/FixBuddy-logo.png" alt="FixBuddy" />
+            <span>FixBuddy</span>
+          </Link>
+        </header>
+
         <div className="dashboard-content customer-page-content">
           <Link to="/dashboard" className="customer-back-link"><ArrowLeft size={15} /> Back to dashboard</Link>
           <section className="side-panel customer-page-panel">

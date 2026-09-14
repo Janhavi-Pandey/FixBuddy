@@ -35,12 +35,6 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/partner-dashboard" element={<PartnerDashboard />} />
-        <Route path="/services" element={<CustomerRoute><Services /></CustomerRoute>} />
-        <Route path="/book/:serviceId" element={<CustomerRoute><Booking /></CustomerRoute>} />
-        <Route path="/book" element={<CustomerRoute><Booking /></CustomerRoute>} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/partner-dashboard" element={<PartnerDashboard />} />
         <Route path="/dashboard" element={<CustomerRoute><CustomerDashboard /></CustomerRoute>} />
         <Route path="/history" element={<CustomerRoute><CustomerPage type="history" /></CustomerRoute>} />
         <Route path="/notifications" element={<CustomerRoute><CustomerPage type="notifications" /></CustomerRoute>} />
