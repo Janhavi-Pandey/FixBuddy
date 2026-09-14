@@ -15,7 +15,7 @@ import {
   User,
   Mail,
   Phone,
-  Edit2,
+  
   Camera,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -51,17 +51,20 @@ export default function CustomerPage({ type }) {
             <span>FixBuddy</span>
           </Link>
         </div>
-        <nav className="dashboard-nav" aria-label="Customer dashboard">
-          <Link to="/dashboard" className="dashboard-nav-item">
-            <HomeIcon size={18} /> Home
-          </Link>
-          <Link to="/history" className={`dashboard-nav-item ${type === "history" ? "active" : ""}`}>
-            <CalendarDays size={18} /> Bookings
-          </Link>
-          <Link to="/profile" className={`dashboard-nav-item ${type === "profile" ? "active" : ""}`}>
-            <UserRound size={18} /> Profile
-          </Link>
-        </nav>
+      <nav className="dashboard-nav" aria-label="Customer dashboard">
+  <Link to="/dashboard" className="dashboard-nav-item">
+    <HomeIcon size={18} /> Dashboard
+  </Link>
+  <Link to="/services" className="dashboard-nav-item">
+    <Wrench size={18} /> Services
+  </Link>
+  <Link to="/history" className={`dashboard-nav-item ${type === "history" ? "active" : ""}`}>
+    <CalendarDays size={18} /> Bookings
+  </Link>
+  <Link to="/profile" className={`dashboard-nav-item ${type === "profile" ? "active" : ""}`}>
+    <UserRound size={18} /> Profile
+  </Link>
+</nav>
         <div className="help-card">
           <span className="help-icon">
             <CircleHelp size={18} />
@@ -139,7 +142,7 @@ export default function CustomerPage({ type }) {
             </section>
           )}
 
-          {type === "profile" && (
+    {type === "profile" && (
   <div className="profile-container-card" style={{ maxWidth: "800px", width: "100%", margin: "0 auto" }}>
     
     {/* Profile Header Title */}
@@ -148,7 +151,7 @@ export default function CustomerPage({ type }) {
         My Profile
       </h1>
       <p style={{ margin: 0, color: "var(--text-secondary, #94a3b8)", fontSize: "14px" }}>
-        Manage your personal information and contact details.
+        View your personal information and contact details.
       </p>
     </div>
 
@@ -195,29 +198,13 @@ export default function CustomerPage({ type }) {
         </div>
         <div style={{ textAlign: "left" }}>
           <h3 style={{ margin: "0 0 4px", fontSize: "16px", fontWeight: "700", color: "var(--text-primary, #ffffff)" }}>
-            Add your details
+            {user?.name || "FixBuddy User"}
           </h3>
           <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary, #94a3b8)" }}>
-            Complete your profile so we can serve you better and faster.
+            Your account details and service preferences.
           </p>
         </div>
       </div>
-      
-      <button style={{
-        background: "var(--accent-orange, #ff6b00)",
-        color: "#ffffff",
-        border: "none",
-        padding: "10px 18px",
-        borderRadius: "8px",
-        fontWeight: "600",
-        fontSize: "13px",
-        display: "flex",
-        alignItems: "center",
-        gap: "6px",
-        cursor: "pointer"
-      }}>
-        <Edit2 size={14} /> Edit Profile
-      </button>
     </div>
 
     {/* Details List Card */}
@@ -229,7 +216,7 @@ export default function CustomerPage({ type }) {
     }}>
 
       {/* Full Name */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div style={{ background: "rgba(255, 107, 0, 0.15)", padding: "10px", borderRadius: "50%", color: "var(--accent-orange, #ff6b00)" }}>
             <User size={18} />
@@ -239,11 +226,10 @@ export default function CustomerPage({ type }) {
             <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.name || "Not provided"}</div>
           </div>
         </div>
-        <Edit2 size={14} style={{ color: "var(--text-secondary, #94a3b8)", cursor: "pointer" }} />
       </div>
 
       {/* Email Address */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div style={{ background: "rgba(255, 107, 0, 0.15)", padding: "10px", borderRadius: "50%", color: "var(--accent-orange, #ff6b00)" }}>
             <Mail size={18} />
@@ -253,11 +239,10 @@ export default function CustomerPage({ type }) {
             <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.email || "Not provided"}</div>
           </div>
         </div>
-        <Edit2 size={14} style={{ color: "var(--text-secondary, #94a3b8)", cursor: "pointer" }} />
       </div>
 
       {/* Phone Number */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div style={{ background: "rgba(255, 107, 0, 0.15)", padding: "10px", borderRadius: "50%", color: "var(--accent-orange, #ff6b00)" }}>
             <Phone size={18} />
@@ -267,11 +252,10 @@ export default function CustomerPage({ type }) {
             <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.phone || "Not provided"}</div>
           </div>
         </div>
-        <Edit2 size={14} style={{ color: "var(--text-secondary, #94a3b8)", cursor: "pointer" }} />
       </div>
 
       {/* Address */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "16px 0", borderBottom: "1px solid var(--border, rgba(255, 255, 255, 0.08))" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div style={{ background: "rgba(255, 107, 0, 0.15)", padding: "10px", borderRadius: "50%", color: "var(--accent-orange, #ff6b00)" }}>
             <HomeIcon size={18} />
@@ -281,11 +265,10 @@ export default function CustomerPage({ type }) {
             <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.address || "No address provided"}</div>
           </div>
         </div>
-        <Edit2 size={14} style={{ color: "var(--text-secondary, #94a3b8)", cursor: "pointer" }} />
       </div>
 
       {/* Location */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "16px 0" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div style={{ background: "rgba(255, 107, 0, 0.15)", padding: "10px", borderRadius: "50%", color: "var(--accent-orange, #ff6b00)" }}>
             <MapPin size={18} />
@@ -295,7 +278,6 @@ export default function CustomerPage({ type }) {
             <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.city || "Not selected"}</div>
           </div>
         </div>
-        <Edit2 size={14} style={{ color: "var(--text-secondary, #94a3b8)", cursor: "pointer" }} />
       </div>
 
     </div>
