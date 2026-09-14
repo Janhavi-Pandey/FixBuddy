@@ -8,7 +8,6 @@ import PartnerDashboard from "./pages/PartnerDashboard.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import CustomerDashboard from "./pages/CustomerDashboard.jsx";
 import CustomerPage from "./pages/CustomerPage.jsx";
-import { AuthProvider } from "./context/AuthContext.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
 function CustomerRoute({ children }) {
