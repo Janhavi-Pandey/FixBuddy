@@ -81,7 +81,36 @@ const socialLinks = [
   },
 ];
 
-export default function Footer() {
+export default function Footer({ compact = false }) {
+  if (compact) {
+    return (
+      <footer className="site-footer dashboard-footer">
+        <div className="dashboard-footer-main">
+          <div className="dashboard-footer-brand">
+            <Link to="/" className="footer-brand">
+              <img src="/FixBuddy-logo.png" alt="FixBuddy" />
+              <span>FixBuddy</span>
+            </Link>
+            <p>Services Made Simple</p>
+            <span>© 2026 FixBuddy Technologies. All rights reserved.</span>
+          </div>
+
+          <div className="dashboard-footer-links">
+            <h2>Quick Links</h2>
+            <div>
+              <Link to="/services">Services</Link>
+              <Link to="/history">Bookings</Link>
+              <Link to="/notifications">Help &amp; Support</Link>
+              <a href="#privacy">Privacy</a>
+              <a href="#terms">Terms</a>
+            </div>
+          </div>
+
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="site-footer" id="about">
       <div className="container">

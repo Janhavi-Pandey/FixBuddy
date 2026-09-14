@@ -112,7 +112,8 @@ export default function TopBar() {
                   Dashboard
                 </Link>
               ) : (
-                <span
+                <Link
+                  to="/dashboard"
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -124,7 +125,7 @@ export default function TopBar() {
                 >
                   <User size={14} color="var(--accent-orange)" />
                   {user.name?.split(" ")[0]}
-                </span>
+                </Link>
               )}
 
               <button
