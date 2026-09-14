@@ -23,14 +23,14 @@
 
 .services-page-heading h1 {
   font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 800;
   margin-bottom: 8px;
 }
 
 .services-page-heading p {
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .services-page-search {
@@ -51,7 +51,7 @@
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .services-page-search input:focus {

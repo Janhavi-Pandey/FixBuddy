@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -10,13 +11,17 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  Search,
   UserRound,
   Wrench,
   User,
   Mail,
   Phone,
-  
   Camera,
+  Star,
+  RefreshCcw,
+  CircleDashed,
+  Eye,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { bookings } from "../data/bookings.js";
@@ -35,11 +40,41 @@ export default function CustomerPage({ type }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { bookingId } = useParams();
+  const [activeBookingFilter, setActiveBookingFilter] = useState("all");
   const booking = bookings.find((item) => item.id === bookingId) || bookings[0];
+
+  const filteredBookings = bookings.filter((item) => {
+    if (activeBookingFilter === "all") return true;
+    if (activeBookingFilter === "ongoing") return item.status === "in-progress" || item.status === "confirmed";
+    return item.status === activeBookingFilter;
+  });
 
   function handleLogout() {
     logout();
     navigate("/login");
+  }
+
+  function getStatusLabel(status) {
+    const labels = {
+      "in-progress": "In-Progress",
+      confirmed: "Confirmed",
+      completed: "Completed",
+      cancelled: "Cancelled",
+    };
+
+    return labels[status] || status;
+  }
+
+  function getBookingAction(item) {
+    if (item.status === "cancelled") {
+      return { label: "Rebook", to: `/book/${item.serviceId}`, icon: RefreshCcw };
+    }
+
+    if (item.status === "completed") {
+      return { label: "Book Again", to: `/book/${item.serviceId}`, icon: RefreshCcw };
+    }
+
+    return { label: "Track Status", to: `/tracking/${item.id}`, icon: Eye };
   }
 
   return (
@@ -94,27 +129,84 @@ export default function CustomerPage({ type }) {
 
         <div className="dashboard-content customer-page-content">
           {type === "history" && (
-            <section className="side-panel customer-page-panel">
-              <div className="side-panel-heading">
+            <section className="customer-bookings-page">
+              <div className="customer-bookings-header">
                 <div>
-                  <p className="dashboard-kicker">FixBuddy account</p>
-                  <h1>{titles[type]}</h1>
+                  <h1>My Bookings</h1>
+                  <p>View and manage your service history.</p>
                 </div>
               </div>
-              {bookings.map((item) => (
-                <div className="recent-booking-row" key={item.id}>
-                  <span className="recent-booking-icon">
-                    <Wrench size={17} />
-                  </span>
-                  <div style={{ flex: 1 }}>
-                    <strong>{item.serviceName}</strong>
-                    <p>
-                      {item.partnerName} · {item.date} · {item.time}
-                    </p>
+
+              <div className="bookings-filter-bar" aria-label="Booking filters">
+                {[
+                  { key: "all", label: "All Bookings" },
+                  { key: "ongoing", label: "Ongoing" },
+                  { key: "completed", label: "Completed" },
+                  { key: "cancelled", label: "Cancelled" },
+                ].map((filter) => (
+                  <button
+                    key={filter.key}
+                    type="button"
+                    className={activeBookingFilter === filter.key ? "booking-filter active" : "booking-filter"}
+                    onClick={() => setActiveBookingFilter(filter.key)}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="customer-bookings-list">
+                {filteredBookings.length > 0 ? (
+                  filteredBookings.map((item) => {
+                    const action = getBookingAction(item);
+                    const ActionIcon = action.icon;
+
+                    return (
+                      <article className="booking-card" key={item.id}>
+                        <div className="booking-card-main">
+                          <div className="booking-avatar">{item.partnerInitials}</div>
+
+                          <div className="booking-card-content">
+                            <div className="booking-title-row">
+                              <h2>{item.serviceName}</h2>
+                              <span className={`booking-status-chip status-${item.status}`}>{getStatusLabel(item.status)}</span>
+                            </div>
+
+                            <p className="booking-partner">with {item.partnerName}</p>
+
+                            <div className="booking-meta-row">
+                              <span><CalendarDays size={14} /> {item.date}</span>
+                              <span><Clock3 size={14} /> {item.time}</span>
+                              <span><CircleDashed size={14} /> ID: {item.id}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="booking-card-side">
+                          <strong className="booking-price">₹{item.amount}</strong>
+
+                          {item.status === "completed" && item.rating ? (
+                            <div className="booking-rating-badge">
+                              <Star size={13} fill="currentColor" /> {item.rating}
+                            </div>
+                          ) : null}
+
+                          <Link to={action.to} className={item.status === "cancelled" || item.status === "completed" ? "booking-secondary-button" : "booking-primary-button"}>
+                            <ActionIcon size={16} />
+                            {action.label}
+                          </Link>
+                        </div>
+                      </article>
+                    );
+                  })
+                ) : (
+                  <div className="empty-state">
+                    <Search size={26} />
+                    <strong>No bookings in this section</strong>
+                    <p>Try another filter to view more service history.</p>
                   </div>
-                  <strong>₹{item.amount}</strong>
-                </div>
-              ))}
+                )}
+              </div>
             </section>
           )}
 
@@ -147,10 +239,10 @@ export default function CustomerPage({ type }) {
     
     {/* Profile Header Title */}
     <div style={{ marginBottom: "24px", textAlign: "left" }}>
-      <h1 style={{ fontSize: "28px", fontWeight: "700", margin: "0 0 6px", color: "var(--text-primary, #ffffff)" }}>
+      <h1 style={{ fontSize: "24px", fontWeight: "700", margin: "0 0 6px", color: "var(--text-primary, #ffffff)" }}>
         My Profile
       </h1>
-      <p style={{ margin: 0, color: "var(--text-secondary, #94a3b8)", fontSize: "14px" }}>
+      <p style={{ margin: 0, color: "var(--text-secondary, #94a3b8)", fontSize: "13px" }}>
         View your personal information and contact details.
       </p>
     </div>
@@ -197,10 +289,10 @@ export default function CustomerPage({ type }) {
           </div>
         </div>
         <div style={{ textAlign: "left" }}>
-          <h3 style={{ margin: "0 0 4px", fontSize: "16px", fontWeight: "700", color: "var(--text-primary, #ffffff)" }}>
+          <h3 style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: "700", color: "var(--text-primary, #ffffff)" }}>
             {user?.name || "FixBuddy User"}
           </h3>
-          <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary, #94a3b8)" }}>
+          <p style={{ margin: 0, fontSize: "12px", color: "var(--text-secondary, #94a3b8)" }}>
             Your account details and service preferences.
           </p>
         </div>
@@ -222,8 +314,8 @@ export default function CustomerPage({ type }) {
             <User size={18} />
           </div>
           <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Full Name</div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.name || "Not provided"}</div>
+            <div style={{ fontSize: "11px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Full Name</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.name || "Not provided"}</div>
           </div>
         </div>
       </div>
@@ -235,8 +327,8 @@ export default function CustomerPage({ type }) {
             <Mail size={18} />
           </div>
           <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Email Address</div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.email || "Not provided"}</div>
+            <div style={{ fontSize: "11px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Email Address</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.email || "Not provided"}</div>
           </div>
         </div>
       </div>
@@ -248,8 +340,8 @@ export default function CustomerPage({ type }) {
             <Phone size={18} />
           </div>
           <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Phone Number</div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.phone || "Not provided"}</div>
+            <div style={{ fontSize: "11px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Phone Number</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.phone || "Not provided"}</div>
           </div>
         </div>
       </div>
@@ -261,8 +353,8 @@ export default function CustomerPage({ type }) {
             <HomeIcon size={18} />
           </div>
           <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Address</div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.address || "No address provided"}</div>
+            <div style={{ fontSize: "11px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Address</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.address || "No address provided"}</div>
           </div>
         </div>
       </div>
@@ -274,8 +366,8 @@ export default function CustomerPage({ type }) {
             <MapPin size={18} />
           </div>
           <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Location</div>
-            <div style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.city || "Not selected"}</div>
+            <div style={{ fontSize: "11px", color: "var(--text-secondary, #94a3b8)", fontWeight: "600" }}>Location</div>
+            <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary, #ffffff)", marginTop: "2px" }}>{user?.city || "Not selected"}</div>
           </div>
         </div>
       </div>
