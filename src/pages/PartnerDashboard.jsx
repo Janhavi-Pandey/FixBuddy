@@ -1,95 +1,187 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  ArrowRight,
+  ArrowUpRight,
   Briefcase,
   Star,
   IndianRupee,
   CheckCircle,
-  Clock,
+  CalendarDays,
+  CalendarClock,
+  Check,
+  CircleDollarSign,
   MapPin,
   Phone,
   User,
   LogOut,
-  ShieldCheck,
   AlertCircle,
   ToggleLeft,
   ToggleRight,
   TrendingUp,
+  Bell,
+  ChartNoAxesCombined,
+  ChevronDown,
+  ClipboardList,
+  History,
+  Mail,
+  LayoutDashboard,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Percent,
+  PhoneCall,
+  Sparkles,
+  UserRound,
+  Wallet,
+  X,
 } from "lucide-react";
-import TopBar from "../components/TopBar.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./PartnerDashboard.css";
+
+const partnerSections = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "requests", label: "Job Requests", icon: ClipboardList },
+  { id: "active", label: "Active Jobs", icon: Briefcase },
+  { id: "history", label: "Job History", icon: History },
+  { id: "earnings", label: "Earnings", icon: Wallet },
+  { id: "performance", label: "Performance", icon: ChartNoAxesCombined },
+  { id: "profile", label: "Profile", icon: UserRound },
+];
 
 export default function PartnerDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [isAvailable, setIsAvailable] = useState(true);
-  const [activeTab, setActiveTab] = useState("leads");
+  const [activeSection, setActiveSection] = useState("overview");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const [leads, setLeads] = useState([
     {
       id: "JOB-4821",
+      bookingId: "FB-4821",
       customerName: "Priya Sharma",
       phone: "+91 98201 44552",
       service: user?.category || "Plumbing Repair",
       issue: "Kitchen sink drain clogged and water leaking under pipe",
-      location: "Andheri West, Mumbai (2.4 km away)",
+      location: "Andheri West, Mumbai",
+      distance: "2.4 km away",
+      date: "Today",
       time: "Today, 4:30 PM",
-      amount: "₹499",
+      amount: 499,
       status: "pending",
     },
     {
       id: "JOB-4822",
+      bookingId: "FB-4822",
       customerName: "Amit Patel",
       phone: "+91 97112 33419",
       service: user?.category || "Plumbing Repair",
       issue: "Bathroom tap replacement and water pressure check",
-      location: "Bandra East, Mumbai (5.1 km away)",
+      location: "Bandra East, Mumbai",
+      distance: "5.1 km away",
+      date: "Tomorrow",
       time: "Tomorrow, 11:00 AM",
-      amount: "₹349",
+      amount: 349,
       status: "pending",
+    },
+  ]);
+
+  const [activeJobs, setActiveJobs] = useState([
+    {
+      id: "JOB-4818",
+      bookingId: "FB-4818",
+      customerName: "Rahul Mehta",
+      phone: "+91 98203 22841",
+      service: "Tap & Pipe Repair",
+      issue: "Replace a leaking kitchen tap and inspect the pipe joint.",
+      location: "Powai, Mumbai",
+      date: "Today",
+      time: "2:30 PM",
+      amount: 749,
+      status: "in-progress",
+      progress: 65,
+    },
+  ]);
+
+  const [upcomingJobs] = useState([
+    {
+      id: "JOB-4830",
+      bookingId: "FB-4830",
+      customerName: "Meera Joshi",
+      phone: "+91 98701 11324",
+      service: "AC Servicing",
+      issue: "Routine split AC service and filter cleaning.",
+      location: "Powai, Mumbai",
+      date: "Tomorrow",
+      time: "10:00 AM",
+      amount: 899,
+      status: "confirmed",
     },
   ]);
 
   const [completedJobs, setCompletedJobs] = useState([
     {
       id: "JOB-4809",
+      bookingId: "FB-4809",
       customerName: "Vikram Malhotra",
       service: "Drain Cleaning & Pipe Fix",
-      date: "Yesterday",
-      amount: "₹650",
+      location: "Andheri West, Mumbai",
+      date: "Today",
+      time: "11:15 AM",
+      amount: 650,
       rating: 5,
     },
     {
       id: "JOB-4801",
+      bookingId: "FB-4801",
       customerName: "Sneha Reddy",
       service: "Main Valve Leakage Repair",
+      location: "Bandra West, Mumbai",
       date: "2 days ago",
-      amount: "₹899",
+      time: "Yesterday",
+      amount: 899,
       rating: 5,
     },
   ]);
 
   function handleAcceptJob(jobId) {
-    setLeads((prev) =>
+    const job = leads.find((item) => item.id === jobId);
+    if (!job) return;
+
+    setLeads((prev) => prev.filter((item) => item.id !== jobId));
+    setActiveJobs((prev) => [{ ...job, status: "confirmed", progress: 0 }, ...prev]);
+  }
+
+  function handleUpdateJob(jobId) {
+    setActiveJobs((prev) =>
       prev.map((job) =>
-        job.id === jobId ? { ...job, status: "accepted" } : job
+        job.id === jobId
+          ? { ...job, status: "in-progress", progress: Math.max(job.progress || 0, 65) }
+          : job
       )
     );
   }
 
   function handleCompleteJob(jobId) {
-    const job = leads.find((j) => j.id === jobId);
+    const job = activeJobs.find((item) => item.id === jobId);
     if (!job) return;
 
-    setLeads((prev) => prev.filter((j) => j.id !== jobId));
+    setActiveJobs((prev) => prev.filter((item) => item.id !== jobId));
     setCompletedJobs((prev) => [
       {
         id: job.id,
+        bookingId: job.bookingId,
         customerName: job.customerName,
         service: job.service,
-        date: "Just now",
+        location: job.location,
+        date: "Today",
+        time: "Just now",
         amount: job.amount,
         rating: 5,
       },
@@ -102,10 +194,167 @@ export default function PartnerDashboard() {
     navigate("/login?role=partner");
   }
 
+  function selectSection(section) {
+    setActiveSection(section);
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+    setNotificationsOpen(false);
+  }
+
+  function getSectionTitle() {
+    return partnerSections.find((section) => section.id === activeSection)?.label || "Overview";
+  }
+
+  const today = new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+  const todayEarnings = completedJobs
+    .filter((job) => job.date === "Today")
+    .reduce((total, job) => total + job.amount, 0);
+  const todayJobs = activeJobs.filter((job) => job.date === "Today").length +
+    completedJobs.filter((job) => job.date === "Today").length;
+  const monthlyEarnings = user?.earnings || 48500;
+  const averageRating = user?.rating || 4.9;
+  const completionRate = 98.5;
+  const requestCount = leads.length;
+  const detailId = searchParams.get("job");
+  const detailJob = [...leads, ...activeJobs, ...upcomingJobs, ...completedJobs]
+    .find((job) => job.id === detailId);
+
+  function closeJobDetails() {
+    setSearchParams((params) => {
+      params.delete("job");
+      return params;
+    });
+  }
+
+  function renderJobDetailsLink(job) {
+    return (
+      <Link className="partner-text-link" to={`?job=${encodeURIComponent(job.id)}`}>
+        View details <ArrowRight size={14} />
+      </Link>
+    );
+  }
+
+  function formatJobSchedule(job) {
+    return `${job.date}, ${job.time.replace(`${job.date}, `, "")}`;
+  }
+
+  function renderRequestCard(job) {
+    return (
+      <article className="partner-job-card partner-request-card" key={job.id}>
+        <div className="partner-job-card-top">
+          <div>
+            <span className="partner-job-reference">{job.bookingId}</span>
+            <h3>{job.service}</h3>
+          </div>
+          <strong className="partner-job-price">₹{job.amount.toLocaleString("en-IN")}</strong>
+        </div>
+        <p className="partner-job-issue">{job.issue}</p>
+        <div className="partner-job-facts">
+          <span><UserRound size={14} /> {job.customerName}</span>
+          <span><MapPin size={14} /> {job.location}{job.distance ? ` · ${job.distance}` : ""}</span>
+          <span><CalendarClock size={14} /> {formatJobSchedule(job)}</span>
+        </div>
+        <div className="partner-job-card-footer">
+          {renderJobDetailsLink(job)}
+          <div className="partner-job-actions">
+            <button type="button" className="partner-decline-button" onClick={() => setLeads((prev) => prev.filter((item) => item.id !== job.id))}>
+              Decline
+            </button>
+            <button type="button" className="partner-accept-button" onClick={() => handleAcceptJob(job.id)}>
+              <Check size={15} /> Accept
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  function renderActiveJobCard(job) {
+    const isInProgress = job.status === "in-progress";
+    const progress = job.progress || (isInProgress ? 65 : 0);
+    return (
+      <article className="partner-job-card partner-active-card" key={job.id}>
+        <div className="partner-job-card-top">
+          <div>
+            <span className="partner-job-reference">{job.bookingId}</span>
+            <h3>{job.service}</h3>
+          </div>
+          <span className={`partner-job-status ${isInProgress ? "in-progress" : "confirmed"}`}>
+            <span /> {isInProgress ? "In progress" : "Confirmed"}
+          </span>
+        </div>
+        <div className="partner-job-facts">
+          <span><UserRound size={14} /> {job.customerName}</span>
+          <span><MapPin size={14} /> {job.location}</span>
+          <span><CalendarClock size={14} /> {formatJobSchedule(job)}</span>
+          <span><CircleDollarSign size={14} /> ₹{job.amount.toLocaleString("en-IN")} offered</span>
+        </div>
+        <div className="partner-job-progress">
+          <div><span>Job progress</span><strong>{progress}%</strong></div>
+          <span className="partner-progress-track"><span style={{ width: `${progress}%` }} /></span>
+        </div>
+        <div className="partner-job-card-footer">
+          {renderJobDetailsLink(job)}
+          <button
+            type="button"
+            className="partner-accept-button"
+            onClick={() => isInProgress ? handleCompleteJob(job.id) : handleUpdateJob(job.id)}
+          >
+            {isInProgress ? <CheckCircle size={15} /> : <ArrowRight size={15} />}
+            {isInProgress ? "Complete job" : "Start job"}
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  function renderScheduledJob(job) {
+    return (
+      <article className="partner-compact-job" key={job.id}>
+        <span className="partner-compact-job-icon"><CalendarDays size={17} /></span>
+        <div className="partner-compact-job-info">
+          <strong>{job.service}</strong>
+          <span>{job.customerName} · {job.location}</span>
+          <small>{formatJobSchedule(job)}</small>
+        </div>
+        <div className="partner-compact-job-end">
+          <strong>₹{job.amount.toLocaleString("en-IN")}</strong>
+          {renderJobDetailsLink(job)}
+        </div>
+      </article>
+    );
+  }
+
+  function renderCompletedJob(job) {
+    return (
+      <article className="partner-compact-job" key={job.id}>
+        <span className="partner-compact-job-icon completed"><CheckCircle size={17} /></span>
+        <div className="partner-compact-job-info">
+          <strong>{job.service}</strong>
+          <span>{job.customerName} · {job.location}</span>
+          <small>{job.date}{job.time ? ` · ${job.time}` : ""} · <Star size={11} fill="currentColor" /> {job.rating}</small>
+        </div>
+        <div className="partner-compact-job-end">
+          <strong>₹{job.amount.toLocaleString("en-IN")}</strong>
+          {renderJobDetailsLink(job)}
+        </div>
+      </article>
+    );
+  }
+
   if (!user || user.role !== "partner") {
     return (
       <>
-        <TopBar />
+        <header className="partner-public-header">
+          <Link to="/" className="partner-brand">
+            <img src="/FixBuddy-logo.png" alt="" />
+            <span>FixBuddy</span>
+          </Link>
+        </header>
         <div className="partner-unauth-container">
           <AlertCircle size={48} className="unauth-icon" />
           <h2>Partner Access Required</h2>
@@ -124,224 +373,513 @@ export default function PartnerDashboard() {
   }
 
   return (
-    <>
-      <TopBar />
-      <div className="partner-dashboard-page">
-        <div className="container">
-          {/* Dashboard Header */}
-          <div className="dashboard-header-card">
-            <div className="partner-profile-meta">
-              <div className="partner-avatar">
-                <User size={32} />
-              </div>
-              <div>
-                <div className="partner-title-row">
-                  <h1>{user.name || "Partner Professional"}</h1>
-                  <span className="verified-badge">
-                    <ShieldCheck size={14} /> Verified Pro
-                  </span>
-                </div>
-                <p className="partner-subtitle">
-                  {user.category || "Service Expert"} • {user.city || "Mumbai"} • {user.phone || "+91 98765 43210"}
-                </p>
-              </div>
-            </div>
+    <div className={`partner-app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          className="partner-sidebar-overlay"
+          aria-label="Close partner menu"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
-            <div className="dashboard-header-actions">
+      <aside className={`partner-sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
+        <div className="partner-sidebar-brand">
+          <Link to="/" className="partner-brand" title="FixBuddy home">
+            <img src="/FixBuddy-logo.png" alt="" />
+            <span>FixBuddy</span>
+          </Link>
+          <button
+            type="button"
+            className="partner-mobile-close"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="partner-sidebar-profile">
+          <div className="partner-avatar">{user.name?.slice(0, 1).toUpperCase() || <User size={22} />}</div>
+          <div className="partner-sidebar-profile-copy">
+            <strong>{user.name || "Partner Professional"}</strong>
+            <span className="partner-sidebar-rating"><Star size={12} fill="currentColor" /> {user.rating || "4.9"} rating</span>
+            <span className={`partner-sidebar-status ${isAvailable ? "online" : "offline"}`}>
+              <span /> {isAvailable ? "Available" : "Unavailable"}
+            </span>
+          </div>
+        </div>
+
+        <nav className="partner-side-nav" aria-label="Partner dashboard">
+          <span className="partner-nav-caption">WORKSPACE</span>
+          {partnerSections.map(({ id, label, icon: Icon }) => (
+            <button
+              type="button"
+              key={id}
+              className={`partner-nav-item ${activeSection === id ? "active" : ""}`}
+              onClick={() => selectSection(id)}
+              aria-current={activeSection === id ? "page" : undefined}
+              title={sidebarCollapsed ? label : undefined}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+              {id === "requests" && leads.some((job) => job.status === "pending") && (
+                <span className="partner-nav-count">{leads.filter((job) => job.status === "pending").length}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="partner-sidebar-footer">
+          <button type="button" className="partner-sidebar-logout" onClick={handleLogout} title={sidebarCollapsed ? "Log out" : undefined}>
+            <LogOut size={17} />
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="partner-main-column">
+        <header className="partner-topbar">
+          <div className="partner-topbar-start">
+            <button
+              type="button"
+              className="partner-icon-button partner-desktop-sidebar-toggle"
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+            </button>
+            <button
+              type="button"
+              className="partner-icon-button partner-mobile-menu-toggle"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open partner menu"
+            >
+              <Menu size={20} />
+            </button>
+            <Link to="/" className="partner-topbar-brand" aria-label="FixBuddy home">
+              <img src="/FixBuddy-logo.png" alt="" />
+              <span>FixBuddy</span>
+            </Link>
+            <div className="partner-page-title">
+              {activeSection !== "overview" && <h1>{getSectionTitle()}</h1>}
+            </div>
+          </div>
+
+          <div className="partner-topbar-actions">
+            <button
+              type="button"
+              className={`availability-toggle ${isAvailable ? "online" : "offline"}`}
+              onClick={() => setIsAvailable((available) => !available)}
+              aria-pressed={isAvailable}
+            >
+              {isAvailable ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
+              <span>{isAvailable ? "Available" : "Unavailable"}</span>
+            </button>
+            <div className="partner-topbar-menu-wrap">
               <button
                 type="button"
-                className={`availability-toggle ${isAvailable ? "online" : "offline"}`}
-                onClick={() => setIsAvailable(!isAvailable)}
+                className="partner-icon-button partner-notification-button"
+                onClick={() => {
+                  setNotificationsOpen((open) => !open);
+                  setProfileMenuOpen(false);
+                }}
+                aria-label={`Notifications${requestCount ? `, ${requestCount} unread` : ""}`}
+                aria-expanded={notificationsOpen}
               >
-                {isAvailable ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
-                <span>{isAvailable ? "Online • Ready for Jobs" : "Offline • On Break"}</span>
+                <Bell size={19} />
+                {requestCount > 0 && <span className="partner-unread-badge">{requestCount}</span>}
               </button>
-
-              <button type="button" className="partner-logout-btn" onClick={handleLogout}>
-                <LogOut size={16} />
-                Logout
-              </button>
-            </div>
-          </div>
-
-          {/* Stats Bar */}
-          <div className="partner-stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon-wrapper orange">
-                <IndianRupee size={22} />
-              </div>
-              <div className="stat-details">
-                <span className="stat-label">This Month Earnings</span>
-                <span className="stat-value">₹{user.earnings?.toLocaleString() || "48,500"}</span>
-                <span className="stat-trend positive">
-                  <TrendingUp size={12} /> +18% vs last month
-                </span>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon-wrapper teal">
-                <CheckCircle size={22} />
-              </div>
-              <div className="stat-details">
-                <span className="stat-label">Completed Jobs</span>
-                <span className="stat-value">{user.completedJobs || 142}</span>
-                <span className="stat-trend">98.5% completion rate</span>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon-wrapper yellow">
-                <Star size={22} />
-              </div>
-              <div className="stat-details">
-                <span className="stat-label">Customer Rating</span>
-                <span className="stat-value">{user.rating || "4.9"} ★</span>
-                <span className="stat-trend">Based on 128 reviews</span>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon-wrapper purple">
-                <Briefcase size={22} />
-              </div>
-              <div className="stat-details">
-                <span className="stat-label">Active Skill</span>
-                <span className="stat-value">{user.category || "Plumbing"}</span>
-                <span className="stat-trend">{user.experience || "3-5 Years Exp"}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Tabs */}
-          <div className="dashboard-tabs">
-            <button
-              type="button"
-              className={`dash-tab ${activeTab === "leads" ? "active" : ""}`}
-              onClick={() => setActiveTab("leads")}
-            >
-              <Clock size={16} />
-              Incoming Job Requests ({leads.length})
-            </button>
-            <button
-              type="button"
-              className={`dash-tab ${activeTab === "history" ? "active" : ""}`}
-              onClick={() => setActiveTab("history")}
-            >
-              <CheckCircle size={16} />
-              Completed History ({completedJobs.length})
-            </button>
-          </div>
-
-          {/* Tab Contents */}
-          {activeTab === "leads" && (
-            <div className="job-leads-section">
-              {leads.length === 0 ? (
-                <div className="empty-state">
-                  <CheckCircle size={36} color="var(--accent-teal)" />
-                  <h3>All caught up!</h3>
-                  <p>No pending jobs right now. Keep your status Online to get matched quickly.</p>
-                </div>
-              ) : (
-                <div className="leads-list">
-                  {leads.map((job) => (
-                    <div key={job.id} className={`lead-card ${job.status === "accepted" ? "accepted" : ""}`}>
-                      <div className="lead-header">
-                        <div className="lead-id-badge">{job.id}</div>
-                        <div className="lead-payout">{job.amount} Est.</div>
-                      </div>
-
-                      <div className="lead-body">
-                        <h3>{job.service}</h3>
-                        <p className="lead-issue">"{job.issue}"</p>
-
-                        <div className="lead-meta-grid">
-                          <div className="lead-meta-item">
-                            <User size={15} />
-                            <span>{job.customerName}</span>
-                          </div>
-                          <div className="lead-meta-item">
-                            <Phone size={15} />
-                            <span>{job.phone}</span>
-                          </div>
-                          <div className="lead-meta-item">
-                            <MapPin size={15} />
-                            <span>{job.location}</span>
-                          </div>
-                          <div className="lead-meta-item">
-                            <Clock size={15} />
-                            <span>{job.time}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="lead-actions">
-                        {job.status === "pending" ? (
-                          <>
-                            <button
-                              type="button"
-                              className="accept-btn"
-                              onClick={() => handleAcceptJob(job.id)}
-                            >
-                              Accept Job
-                            </button>
-                            <button
-                              type="button"
-                              className="decline-btn"
-                              onClick={() => setLeads((prev) => prev.filter((j) => j.id !== job.id))}
-                            >
-                              Decline
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            className="complete-btn"
-                            onClick={() => handleCompleteJob(job.id)}
-                          >
-                            <CheckCircle size={16} /> Mark as Completed
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+              {notificationsOpen && (
+                <div className="partner-popover partner-notifications-popover">
+                  <strong>Notifications</strong>
+                  <p>{requestCount ? `You have ${requestCount} new job ${requestCount === 1 ? "request" : "requests"}.` : "You’re all caught up."}</p>
+                  {requestCount > 0 && <button type="button" onClick={() => selectSection("requests")}>View job requests</button>}
                 </div>
               )}
             </div>
+            <div className="partner-topbar-menu-wrap">
+              <button
+                type="button"
+                className="partner-profile-menu-button"
+                onClick={() => {
+                  setProfileMenuOpen((open) => !open);
+                  setNotificationsOpen(false);
+                }}
+                aria-expanded={profileMenuOpen}
+                aria-label="Open profile menu"
+              >
+                <span className="partner-topbar-avatar">{user.name?.slice(0, 1).toUpperCase() || "P"}</span>
+                <span className="partner-topbar-name">{user.name || "Partner"}</span>
+                <ChevronDown size={15} />
+              </button>
+              {profileMenuOpen && (
+                <div className="partner-popover partner-profile-popover">
+                  <strong>{user.name || "Partner Professional"}</strong>
+                  <span>{user.email}</span>
+                  <button type="button" onClick={() => selectSection("profile")}>View profile</button>
+                  <button type="button" onClick={handleLogout}><LogOut size={15} /> Log out</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="partner-dashboard-content">
+          {activeSection === "overview" && (
+            <>
+              <section className="partner-welcome">
+                <div>
+                  <span className="partner-overview-kicker">Your partner workspace</span>
+                  <h2>Good day, {user.name?.split(" ")[0] || "Partner"} <span aria-hidden="true">👋</span></h2>
+                  <p><CalendarDays size={15} /> {today} <span>·</span> Here’s what’s happening with your work today.</p>
+                </div>
+                <span className={`partner-availability-chip ${isAvailable ? "online" : "offline"}`}>
+                  <span /> You’re {isAvailable ? "available for jobs" : "unavailable"}
+                </span>
+              </section>
+
+              <section className="partner-metrics-grid" aria-label="Today's partner metrics">
+                <article className="partner-metric-card">
+                  <span className="partner-metric-icon orange"><IndianRupee size={19} /></span>
+                  <span className="partner-metric-label">Earned today</span>
+                  <strong>₹{todayEarnings.toLocaleString("en-IN")}</strong>
+                  <small><TrendingUp size={13} /> ₹{monthlyEarnings.toLocaleString("en-IN")} this month</small>
+                </article>
+                <article className="partner-metric-card">
+                  <span className="partner-metric-icon teal"><Briefcase size={19} /></span>
+                  <span className="partner-metric-label">Jobs today</span>
+                  <strong>{todayJobs}</strong>
+                  <small>{requestCount} new {requestCount === 1 ? "request" : "requests"} to review</small>
+                </article>
+                <article className="partner-metric-card">
+                  <span className="partner-metric-icon yellow"><Star size={19} /></span>
+                  <span className="partner-metric-label">Average rating</span>
+                  <strong>{averageRating} <span className="partner-metric-star">★</span></strong>
+                  <small>From recent customer reviews</small>
+                </article>
+                <article className="partner-metric-card">
+                  <span className="partner-metric-icon purple"><Percent size={19} /></span>
+                  <span className="partner-metric-label">Completion rate</span>
+                  <strong>{completionRate}%</strong>
+                  <small>Jobs completed successfully</small>
+                </article>
+              </section>
+
+              <div className="partner-dashboard-columns">
+                <section className="partner-content-panel partner-priority-panel">
+                  <div className="partner-panel-heading">
+                    <div>
+                      <span className="partner-overview-kicker">Needs your attention</span>
+                      <h2>New job requests</h2>
+                    </div>
+                    {leads.length > 0 && <span className="partner-panel-count">{leads.length} new</span>}
+                  </div>
+                  {leads.length ? (
+                    <div className="partner-job-list">{leads.slice(0, 2).map(renderRequestCard)}</div>
+                  ) : (
+                    <div className="partner-empty-state">
+                      <span><CheckCircle size={20} /></span>
+                      <strong>You’re all caught up</strong>
+                      <p>New service requests will show up here.</p>
+                    </div>
+                  )}
+                  <button type="button" className="partner-panel-footer-link" onClick={() => selectSection("requests")}>
+                    View all requests <ArrowRight size={14} />
+                  </button>
+                </section>
+
+                <section className="partner-content-panel">
+                  <div className="partner-panel-heading">
+                    <div>
+                      <span className="partner-overview-kicker">In progress</span>
+                      <h2>Active jobs</h2>
+                    </div>
+                    {activeJobs.length > 0 && <span className="partner-panel-count subtle">{activeJobs.length}</span>}
+                  </div>
+                  {activeJobs.length ? (
+                    <div className="partner-job-list">{activeJobs.slice(0, 2).map(renderActiveJobCard)}</div>
+                  ) : (
+                    <div className="partner-empty-state">
+                      <span><Briefcase size={20} /></span>
+                      <strong>No active jobs right now</strong>
+                      <p>Accept a new request to get started.</p>
+                    </div>
+                  )}
+                  <button type="button" className="partner-panel-footer-link" onClick={() => selectSection("active")}>
+                    View active jobs <ArrowRight size={14} />
+                  </button>
+                </section>
+              </div>
+
+              <div className="partner-dashboard-columns partner-lower-columns">
+                <section className="partner-content-panel">
+                  <div className="partner-panel-heading">
+                    <div>
+                      <span className="partner-overview-kicker">Coming up</span>
+                      <h2>Upcoming jobs</h2>
+                    </div>
+                    <CalendarClock size={18} className="partner-panel-heading-icon" />
+                  </div>
+                  {upcomingJobs.length ? (
+                    <div className="partner-compact-job-list">{upcomingJobs.slice(0, 3).map(renderScheduledJob)}</div>
+                  ) : (
+                    <div className="partner-empty-state compact">
+                      <strong>No upcoming jobs scheduled</strong>
+                      <p>Accepted bookings will appear here.</p>
+                    </div>
+                  )}
+                </section>
+
+                <section className="partner-content-panel">
+                  <div className="partner-panel-heading">
+                    <div>
+                      <span className="partner-overview-kicker">Latest work</span>
+                      <h2>Recently completed</h2>
+                    </div>
+                    <button type="button" className="partner-small-link" onClick={() => selectSection("history")}>
+                      View history <ArrowRight size={13} />
+                    </button>
+                  </div>
+                  {completedJobs.length ? (
+                    <div className="partner-compact-job-list">{completedJobs.slice(0, 3).map(renderCompletedJob)}</div>
+                  ) : (
+                    <div className="partner-empty-state compact">
+                      <strong>No completed jobs yet</strong>
+                      <p>Finished bookings will appear here.</p>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="partner-dashboard-columns partner-insights-columns">
+                <section className="partner-content-panel">
+                  <div className="partner-panel-heading">
+                    <div>
+                      <span className="partner-overview-kicker">Income overview</span>
+                      <h2>Earnings this month</h2>
+                    </div>
+                    <button type="button" className="partner-small-link" onClick={() => selectSection("earnings")}>
+                      Details <ArrowRight size={13} />
+                    </button>
+                  </div>
+                  <div className="partner-earnings-total">
+                    <strong>₹{monthlyEarnings.toLocaleString("en-IN")}</strong>
+                    <span><ArrowUpRight size={14} /> 18% vs last month</span>
+                  </div>
+                  <div className="partner-earnings-chart" role="img" aria-label="Monthly earnings trend for the last six months">
+                    {[42, 58, 50, 73, 65, 90].map((value, index) => (
+                      <div className="partner-chart-column" key={index}>
+                        <span style={{ height: `${value}%` }} />
+                        <small>{["May", "Jun", "Jul", "Aug", "Sep", "Oct"][index]}</small>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="partner-content-panel partner-performance-panel">
+                  <div className="partner-panel-heading">
+                    <div>
+                      <span className="partner-overview-kicker">Your quality score</span>
+                      <h2>Performance</h2>
+                    </div>
+                    <button type="button" className="partner-small-link" onClick={() => selectSection("performance")}>
+                      Details <ArrowRight size={13} />
+                    </button>
+                  </div>
+                  <div className="partner-performance-row">
+                    <span className="partner-performance-icon yellow"><Star size={17} fill="currentColor" /></span>
+                    <div><strong>{averageRating} / 5.0</strong><small>Customer rating</small></div>
+                    <span className="partner-performance-trend"><ArrowUpRight size={14} /> Great</span>
+                  </div>
+                  <div className="partner-performance-row">
+                    <span className="partner-performance-icon teal"><CheckCircle size={17} /></span>
+                    <div><strong>{completionRate}%</strong><small>Completion rate</small></div>
+                    <span className="partner-performance-trend"><ArrowUpRight size={14} /> Strong</span>
+                  </div>
+                  <div className="partner-performance-note"><Sparkles size={14} /> Keep up the great work with your customers.</div>
+                </section>
+              </div>
+            </>
           )}
 
-          {activeTab === "history" && (
-            <div className="history-section">
-              <div className="history-table-card">
-                <table className="history-table">
-                  <thead>
-                    <tr>
-                      <th>Job ID</th>
-                      <th>Customer</th>
-                      <th>Service Details</th>
-                      <th>Completed</th>
-                      <th>Amount</th>
-                      <th>Rating</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {completedJobs.map((item) => (
-                      <tr key={item.id}>
-                        <td className="job-id-cell">{item.id}</td>
-                        <td>{item.customerName}</td>
-                        <td>{item.service}</td>
-                        <td>{item.date}</td>
-                        <td className="job-amount-cell">{item.amount}</td>
-                        <td className="job-rating-cell">{item.rating} ★</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {activeSection === "requests" && (
+            <section className="partner-content-panel partner-section-page">
+              <div className="partner-panel-heading">
+                <div>
+                  <span className="partner-overview-kicker">Grow your business</span>
+                  <h2>New job requests</h2>
+                </div>
+                <span className="partner-panel-count">{leads.length} waiting</span>
               </div>
-            </div>
+              {leads.length ? (
+                <div className="partner-job-list">{leads.map(renderRequestCard)}</div>
+              ) : (
+                <div className="partner-empty-state">
+                  <span><CheckCircle size={20} /></span>
+                  <strong>You’re all caught up</strong>
+                  <p>There are no new requests right now. Keep your availability on to receive more jobs.</p>
+                </div>
+              )}
+            </section>
           )}
-        </div>
+
+          {activeSection === "active" && (
+            <section className="partner-content-panel partner-section-page">
+              <div className="partner-panel-heading">
+                <div>
+                  <span className="partner-overview-kicker">Work in progress</span>
+                  <h2>Active jobs</h2>
+                </div>
+                <span className="partner-panel-count subtle">{activeJobs.length} active</span>
+              </div>
+              {activeJobs.length ? (
+                <div className="partner-job-list">{activeJobs.map(renderActiveJobCard)}</div>
+              ) : (
+                <div className="partner-empty-state">
+                  <span><Briefcase size={20} /></span>
+                  <strong>No active jobs right now</strong>
+                  <p>Accepted requests will appear here so you can update their progress.</p>
+                  <button type="button" className="partner-empty-action" onClick={() => selectSection("requests")}>Browse job requests</button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeSection === "history" && (
+            <section className="partner-content-panel partner-section-page">
+              <div className="partner-panel-heading">
+                <div>
+                  <span className="partner-overview-kicker">Your completed work</span>
+                  <h2>Job history</h2>
+                </div>
+                <span className="partner-panel-count subtle">{completedJobs.length} completed</span>
+              </div>
+              {completedJobs.length ? (
+                <div className="partner-history-list">{completedJobs.map((job) => (
+                  <div className="partner-history-row" key={job.id}>
+                    <div>
+                      <strong>{job.service}</strong>
+                      <span>{job.customerName} · {job.location}</span>
+                      <small>{job.date} · {job.bookingId}</small>
+                    </div>
+                    <span className="partner-history-amount">₹{job.amount.toLocaleString("en-IN")}</span>
+                    {renderJobDetailsLink(job)}
+                  </div>
+                ))}</div>
+              ) : (
+                <div className="partner-empty-state"><strong>No job history yet</strong><p>Completed jobs will show up here.</p></div>
+              )}
+            </section>
+          )}
+
+          {activeSection === "earnings" && (
+            <section className="partner-content-panel partner-section-page partner-earnings-page">
+              <div className="partner-panel-heading">
+                <div>
+                  <span className="partner-overview-kicker">Income overview</span>
+                  <h2>Your earnings</h2>
+                </div>
+                <span className="partner-panel-count subtle">This month</span>
+              </div>
+              <div className="partner-earnings-total large">
+                <strong>₹{monthlyEarnings.toLocaleString("en-IN")}</strong>
+                <span><ArrowUpRight size={14} /> 18% vs last month</span>
+              </div>
+              <div className="partner-earnings-chart large" role="img" aria-label="Monthly earnings trend for the last six months">
+                {[42, 58, 50, 73, 65, 90].map((value, index) => (
+                  <div className="partner-chart-column" key={index}>
+                    <span style={{ height: `${value}%` }} />
+                    <small>{["May", "Jun", "Jul", "Aug", "Sep", "Oct"][index]}</small>
+                  </div>
+                ))}
+              </div>
+              <div className="partner-earnings-breakdown">
+                <div><span>Earned today</span><strong>₹{todayEarnings.toLocaleString("en-IN")}</strong></div>
+                <div><span>Completed jobs</span><strong>{user.completedJobs || completedJobs.length}</strong></div>
+                <div><span>Average job value</span><strong>₹{completedJobs.length ? Math.round(completedJobs.reduce((total, job) => total + job.amount, 0) / completedJobs.length).toLocaleString("en-IN") : 0}</strong></div>
+              </div>
+            </section>
+          )}
+
+          {activeSection === "performance" && (
+            <section className="partner-content-panel partner-section-page">
+              <div className="partner-panel-heading">
+                <div>
+                  <span className="partner-overview-kicker">Your quality score</span>
+                  <h2>Performance summary</h2>
+                </div>
+              </div>
+              <div className="partner-performance-grid">
+                <article className="partner-performance-card">
+                  <span className="partner-performance-icon yellow"><Star size={20} fill="currentColor" /></span>
+                  <span>Average customer rating</span>
+                  <strong>{averageRating} <small>/ 5.0</small></strong>
+                  <div className="partner-performance-meter"><span style={{ width: `${(averageRating / 5) * 100}%` }} /></div>
+                  <small>Keep providing a five-star service.</small>
+                </article>
+                <article className="partner-performance-card">
+                  <span className="partner-performance-icon teal"><CheckCircle size={20} /></span>
+                  <span>Completion rate</span>
+                  <strong>{completionRate}<small>%</small></strong>
+                  <div className="partner-performance-meter"><span style={{ width: `${completionRate}%` }} /></div>
+                  <small>Jobs completed successfully.</small>
+                </article>
+                <article className="partner-performance-card">
+                  <span className="partner-performance-icon orange"><Briefcase size={20} /></span>
+                  <span>Jobs completed</span>
+                  <strong>{user.completedJobs || completedJobs.length}</strong>
+                  <div className="partner-performance-meter"><span style={{ width: "82%" }} /></div>
+                  <small>Your service history is growing.</small>
+                </article>
+              </div>
+            </section>
+          )}
+
+          {activeSection === "profile" && (
+            <section className="partner-content-panel partner-section-page partner-profile-page">
+              <div className="partner-panel-heading">
+                <div>
+                  <span className="partner-overview-kicker">Partner account</span>
+                  <h2>Your profile</h2>
+                </div>
+              </div>
+              <div className="partner-profile-card">
+                <span className="partner-profile-large-avatar">{user.name?.slice(0, 1).toUpperCase() || "P"}</span>
+                <div>
+                  <h3>{user.name || "Partner Professional"}</h3>
+                  <p>{user.category || "Service Professional"} · {user.experience || "Experienced partner"}</p>
+                </div>
+              </div>
+              <div className="partner-profile-details">
+                <div><UserRound size={17} /><span>Name</span><strong>{user.name || "Partner Professional"}</strong></div>
+                <div><Mail size={17} /><span>Email</span><strong>{user.email || "Not provided"}</strong></div>
+                <div><PhoneCall size={17} /><span>Phone</span><strong>{user.phone || "Not provided"}</strong></div>
+                <div><MapPin size={17} /><span>Service location</span><strong>{user.city || "Not selected"}</strong></div>
+              </div>
+            </section>
+          )}
+        </main>
       </div>
-    </>
+
+      {detailJob && (
+        <div className="partner-detail-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeJobDetails()}>
+          <section className="partner-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="partner-detail-title">
+            <button type="button" className="partner-detail-close" onClick={closeJobDetails} aria-label="Close job details"><X size={18} /></button>
+            <span className="partner-overview-kicker">Booking {detailJob.bookingId}</span>
+            <h2 id="partner-detail-title">{detailJob.service}</h2>
+            <p className="partner-detail-customer"><UserRound size={16} /> {detailJob.customerName}</p>
+            <p>{detailJob.issue || "Service booking details are available below."}</p>
+            <div className="partner-detail-facts">
+              <span><MapPin size={15} /> {detailJob.location}</span>
+              <span><CalendarClock size={15} /> {formatJobSchedule(detailJob)}</span>
+              {detailJob.phone && <span><Phone size={15} /> {detailJob.phone}</span>}
+              <strong><CircleDollarSign size={16} /> ₹{detailJob.amount.toLocaleString("en-IN")}</strong>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
   );
 }
