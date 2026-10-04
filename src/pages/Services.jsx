@@ -1,12 +1,31 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Search, ArrowRight } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  CircleHelp,
+  Home,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Search,
+  UserRound,
+  Wrench,
+  X,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext.jsx";
 import { services } from "../data/services.js";
 import "./Services.css";
 
 export default function Services() {
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("q") || "");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isCustomer = user && user.role !== "partner";
 
   const filteredServices = services.filter(
     (s) =>
@@ -15,7 +34,92 @@ export default function Services() {
   );
 
   return (
-    <div className="services-page-container" style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
+    <div className={isCustomer ? "customer-shell" : ""}>
+      {isCustomer && (
+        <>
+          <aside className={`customer-sidebar ${sidebarOpen ? "customer-sidebar-open" : ""}`}>
+            <div className="customer-brand-row">
+              <Link to="/" className="customer-brand" onClick={() => setSidebarOpen(false)}>
+                <img src="/FixBuddy-logo.png" alt="FixBuddy" />
+                <span>FixBuddy</span>
+              </Link>
+              <button
+                className="dashboard-icon-button sidebar-close"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Close menu"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <nav className="dashboard-nav" aria-label="Customer dashboard">
+              <Link to="/dashboard" className="dashboard-nav-item" onClick={() => setSidebarOpen(false)}>
+                <Home size={18} /> Dashboard
+              </Link>
+              <Link to="/services" className="dashboard-nav-item active" onClick={() => setSidebarOpen(false)}>
+                <Wrench size={18} /> Services
+              </Link>
+              <Link to="/history" className="dashboard-nav-item" onClick={() => setSidebarOpen(false)}>
+                <CalendarDays size={18} /> Bookings
+              </Link>
+              <Link to="/profile" className="dashboard-nav-item" onClick={() => setSidebarOpen(false)}>
+                <UserRound size={18} /> Profile
+              </Link>
+            </nav>
+            <div className="help-card">
+              <span className="help-icon"><CircleHelp size={18} /></span>
+              <strong>Need Help?</strong>
+              <p>Contact our 24/7 support team.</p>
+              <button type="button" className="help-button"><MessageCircle size={14} /> Chat Support</button>
+            </div>
+          </aside>
+          {sidebarOpen && (
+            <button
+              className="dashboard-overlay"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+            />
+          )}
+        </>
+      )}
+
+      <main className={isCustomer ? "customer-main" : undefined}>
+        {isCustomer && (
+          <header className="dashboard-header">
+            <button
+              className="dashboard-icon-button dashboard-menu-button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={21} />
+            </button>
+            <Link to="/" className="dashboard-header-brand">
+              <img src="/FixBuddy-logo.png" alt="FixBuddy" />
+              <span>FixBuddy</span>
+            </Link>
+            <div className="dashboard-header-spacer" />
+            <label className="dashboard-location-select">
+              <MapPin size={15} />
+              <select defaultValue={user.city || "Mumbai"} aria-label="Select location">
+                <option>Mumbai</option>
+                <option>Indiranagar, Bangalore</option>
+                <option>Delhi</option>
+                <option>Pune</option>
+              </select>
+            </label>
+            <Link to="/notifications" className="notification-button" aria-label="Notifications">
+              <Bell size={19} />
+            </Link>
+            <div className="header-profile">
+              <span className="avatar avatar-orange">
+                {user.name?.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "CU"}
+              </span>
+              <div><strong>{user.name || "Customer"}</strong><small>Customer</small></div>
+            </div>
+          </header>
+        )}
+
+        <div className={isCustomer ? "dashboard-content" : undefined}>
+          <div className="services-page-container" style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
       <button
         onClick={() => navigate("/dashboard")}
         style={{
@@ -139,6 +243,9 @@ export default function Services() {
           </Link>
         ))}
       </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
