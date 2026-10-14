@@ -25,9 +25,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { services } from "../data/services.js";
-import { bookings, upcomingBooking } from "../data/bookings.js";
 import { notifications } from "../data/notifications.js";
 import { professionals } from "../data/professionals.js";
+import { getSavedBookings } from "../utils/bookingStorage.js";
 import Footer from "../components/Footer.jsx";
 import "./CustomerDashboard.css";
 
@@ -64,6 +64,10 @@ export default function CustomerDashboard() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const bookingsList = useMemo(() => getSavedBookings(), []);
+  const upcomingBooking =
+    bookingsList.find((b) => b.status === "confirmed" || b.status === "in-progress") || bookingsList[0];
 
   const visibleServices = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -172,13 +176,13 @@ export default function CustomerDashboard() {
 
               <section className="dashboard-section">
                 <div className="section-heading"><div><p className="dashboard-kicker">Trusted pros around you</p><h2>Top Professionals Nearby</h2></div></div>
-                <div className="professionals-list">{professionals.map((professional) => <article className="professional-card" key={professional.id}><span className="avatar pro-avatar" style={{ background: `${professional.color}24`, color: professional.color }}>{professional.initials}</span><div className="professional-main"><div className="professional-name"><h3>{professional.name} {professional.verified && <ShieldCheck size={15} />}</h3><span className={professional.available ? "available" : "busy"}>{professional.available ? "Available" : "Busy"}</span></div><p>{professional.profession}</p><div className="professional-meta"><span><Star size={14} fill="currentColor" /> {professional.rating} ({professional.jobs} jobs)</span><span><MapPin size={13} /> {professional.distance}</span><span>ETA: {professional.eta}</span></div></div><div className="professional-action"><strong>₹{professional.price}</strong>{professional.available ? <Link to={`/book/${professional.serviceId}`} className="small-book-button">Book</Link> : <span className="busy-label">Busy</span>}</div></article>)}</div>
+                <div className="professionals-list">{professionals.map((professional) => <article className="professional-card" key={professional.id}><span className="avatar pro-avatar" style={{ background: `${professional.color}24`, color: professional.color }}>{professional.initials}</span><div className="professional-main"><div className="professional-name"><h3>{professional.name} {professional.verified && <ShieldCheck size={15} />}</h3><span className={professional.available ? "available" : "busy"}>{professional.available ? "Available" : "Busy"}</span></div><p>{professional.profession}</p><div className="professional-meta"><span><Star size={14} fill="currentColor" /> {professional.rating} ({professional.jobs} jobs)</span><span><MapPin size={13} /> {professional.distance}</span><span>ETA: {professional.eta}</span></div></div><div className="professional-action"><strong>₹{professional.price}</strong>{professional.available ? <Link to={`/book/${professional.serviceId}?providerId=${professional.id}`} className="small-book-button">Book</Link> : <span className="busy-label">Busy</span>}</div></article>)}</div>
               </section>
             </div>
 
             <aside className="dashboard-side-column">
               <section className="side-panel"><div className="side-panel-heading"><h2>Notifications</h2><span>{notifications.length} New</span></div>{notifications.map((notification) => <Link to="/notifications" className="notification-row" key={notification.id}><span className={`notification-icon notification-${notification.type}`}>{notification.type === "assigned" ? <CheckCircle2 size={17} /> : <Sparkles size={17} />}</span><div><strong>{notification.title}</strong><p>{notification.message}</p><small>{notification.timestamp}</small></div></Link>)}<Link to="/notifications" className="side-panel-link">View all notifications <ChevronRight size={15} /></Link></section>
-              <section className="side-panel bookings-panel"><div className="side-panel-heading"><h2>Recent Bookings</h2><Link to="/history">All</Link></div>{bookings.slice(1).map((booking) => <Link to={`/tracking/${booking.id}`} className="recent-booking-row" key={booking.id}><span className="recent-booking-icon"><Wrench size={17} /></span><div><strong>{booking.serviceName}</strong><p>{booking.partnerName}</p><small>{booking.date} · {booking.time}</small></div><div className="recent-booking-end"><StatusBadge status={booking.status} /><strong>₹{booking.amount}</strong></div></Link>)}<Link to="/history" className="side-panel-link">See booking history <ChevronRight size={15} /></Link></section>
+              <section className="side-panel bookings-panel"><div className="side-panel-heading"><h2>Recent Bookings</h2><Link to="/history">All</Link></div>{bookingsList.slice(1).map((booking) => <Link to={`/tracking/${booking.id}`} className="recent-booking-row" key={booking.id}><span className="recent-booking-icon"><Wrench size={17} /></span><div><strong>{booking.serviceName}</strong><p>{booking.partnerName}</p><small>{booking.date} · {booking.time}</small></div><div className="recent-booking-end"><StatusBadge status={booking.status} /><strong>₹{booking.amount}</strong></div></Link>)}<Link to="/history" className="side-panel-link">See booking history <ChevronRight size={15} /></Link></section>
             </aside>
           </div>
         </div>

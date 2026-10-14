@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -37,6 +37,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { getSocket, playChimeSound } from "../services/socket.js";
+import { professionals } from "../data/professionals.js";
 import "./PartnerDashboard.css";
 
 const partnerSections = [
@@ -60,6 +62,12 @@ export default function PartnerDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  // Real-time Socket.io state for Provider
+  const [incomingRequest, setIncomingRequest] = useState(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const [activeProId, setActiveProId] = useState("pro-1"); // Default: Rajesh Kumar
+  const [toastMessage, setToastMessage] = useState(null);
 
   const [leads, setLeads] = useState([
     {
@@ -149,6 +157,141 @@ export default function PartnerDashboard() {
       rating: 5,
     },
   ]);
+
+  function showToast(msg) {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((current) => (current === msg ? null : current));
+    }, 4500);
+  }
+
+  // Socket.io connection and room listener for Partner/Provider
+  useEffect(() => {
+    const socket = getSocket();
+
+    function onConnect() {
+      setSocketConnected(true);
+      console.log("[PartnerDashboard] Connected to socket:", socket.id);
+      // Join active provider room and personal partner room
+      socket.emit("join_provider", {
+        id: activeProId,
+        name: user?.name || "Rajesh Kumar",
+        category: user?.category || "Electrical",
+      });
+      if (user?.id && user.id !== activeProId) {
+        socket.emit("join_provider", {
+          id: user.id,
+          name: user?.name,
+        });
+      }
+    }
+
+    if (socket.connected) {
+      onConnect();
+    } else {
+      socket.connect();
+    }
+
+    socket.on("connect", onConnect);
+
+    socket.on("disconnect", () => {
+      setSocketConnected(false);
+    });
+
+    // Listen for incoming real-time job requests from customers
+    function handleNewJobRequest(jobData) {
+      console.log("[PartnerDashboard] New job request received:", jobData);
+      // Check if targeted to active persona or all providers
+      if (
+        !jobData.providerId ||
+        jobData.providerId === activeProId ||
+        jobData.providerId === user?.id ||
+        jobData.targetProviderId === activeProId
+      ) {
+        playChimeSound("request");
+        setIncomingRequest(jobData);
+      }
+    }
+
+    function handleJobCancelled({ bookingId }) {
+      setIncomingRequest((prev) => {
+        if (prev?.bookingId === bookingId) {
+          showToast(`Customer cancelled booking ${bookingId}.`);
+          return null;
+        }
+        return prev;
+      });
+    }
+
+    socket.on("new_job_request", handleNewJobRequest);
+    socket.on("job_request_cancelled", handleJobCancelled);
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("new_job_request", handleNewJobRequest);
+      socket.off("job_request_cancelled", handleJobCancelled);
+    };
+  }, [user, activeProId]);
+
+  function handleAcceptIncomingJob() {
+    if (!incomingRequest) return;
+    const socket = getSocket();
+
+    const currentPro = professionals.find((p) => p.id === activeProId);
+    const providerName = user?.name || currentPro?.name || "Verified Partner";
+
+    // Emit real-time acceptance response to customer
+    socket.emit("provider_response", {
+      bookingId: incomingRequest.bookingId,
+      status: "accepted",
+      providerId: activeProId,
+      providerName,
+      estimatedArrival: currentPro?.eta || "15-20 mins",
+    });
+
+    playChimeSound("accept");
+
+    // Add to partner active jobs
+    const newActiveJob = {
+      id: incomingRequest.bookingId,
+      bookingId: incomingRequest.bookingId,
+      customerName: incomingRequest.customerName,
+      phone: incomingRequest.customerPhone || "+91 98765 43210",
+      service: incomingRequest.serviceName,
+      issue: incomingRequest.notes || "Live Real-Time Booking",
+      location: incomingRequest.address,
+      date: incomingRequest.slot?.split(",")[0] || "Today",
+      time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
+      amount: incomingRequest.amount,
+      status: "confirmed",
+      progress: 0,
+    };
+
+    setActiveJobs((prev) => [newActiveJob, ...prev]);
+    setIncomingRequest(null);
+    showToast(`✓ Accepted job ${incomingRequest.bookingId}! Customer notified instantly.`);
+  }
+
+  function handleDeclineIncomingJob(reason = "Provider is currently unavailable") {
+    if (!incomingRequest) return;
+    const socket = getSocket();
+
+    const currentPro = professionals.find((p) => p.id === activeProId);
+    const providerName = user?.name || currentPro?.name || "Verified Partner";
+
+    // Emit real-time decline response to customer
+    socket.emit("provider_response", {
+      bookingId: incomingRequest.bookingId,
+      status: "declined",
+      providerId: activeProId,
+      providerName,
+      reason,
+    });
+
+    playChimeSound("decline");
+    setIncomingRequest(null);
+    showToast(`Declined job ${incomingRequest.bookingId}.`);
+  }
 
   function handleAcceptJob(jobId) {
     const job = leads.find((item) => item.id === jobId);
@@ -468,6 +611,25 @@ export default function PartnerDashboard() {
           </div>
 
           <div className="partner-topbar-actions">
+            {/* Live Socket Status & Provider Persona Switcher */}
+            <div className={`partner-socket-status-badge ${socketConnected ? "connected" : ""}`}>
+              <span className="socket-dot" />
+              <span>Live Socket:</span>
+              <select
+                className="partner-pro-switcher"
+                value={activeProId}
+                onChange={(e) => setActiveProId(e.target.value)}
+                title="Select which provider identity receives incoming job requests"
+              >
+                {professionals.map((pro) => (
+                  <option key={pro.id} value={pro.id}>
+                    {pro.name} ({pro.profession})
+                  </option>
+                ))}
+                {user?.id && <option value={user.id}>{user.name} (My Account)</option>}
+              </select>
+            </div>
+
             <button
               type="button"
               className={`availability-toggle ${isAvailable ? "online" : "offline"}`}
@@ -879,6 +1041,100 @@ export default function PartnerDashboard() {
             </div>
           </section>
         </div>
+      )}
+
+      {/* Real-time Incoming Job Request Modal */}
+      {incomingRequest && (
+        <div className="partner-modal-overlay">
+          <div className="partner-request-modal" role="dialog" aria-modal="true">
+            <div className="partner-modal-header">
+              <div className="partner-modal-header-title">
+                <div className="partner-modal-bell">
+                  <Bell size={20} />
+                </div>
+                <div>
+                  <h3>New Job Request!</h3>
+                  <p>Real-time booking inquiry</p>
+                </div>
+              </div>
+              <span className="partner-live-tag">
+                <span className="dot" /> LIVE
+              </span>
+            </div>
+
+            <div className="partner-modal-body">
+              <div className="partner-modal-hero">
+                <div className="partner-modal-hero-left">
+                  <h2>{incomingRequest.serviceName}</h2>
+                  <p>{incomingRequest.notes || "Requested via FixBuddy Real-Time Customer Booking"}</p>
+                </div>
+                <div className="partner-modal-amount">
+                  <span>Offering</span>
+                  <strong>₹{incomingRequest.amount}</strong>
+                </div>
+              </div>
+
+              <div className="partner-modal-details-grid">
+                <div className="partner-modal-detail-item">
+                  <UserRound size={16} />
+                  <div>
+                    <span>Customer</span>
+                    <strong>{incomingRequest.customerName}</strong>
+                  </div>
+                </div>
+
+                <div className="partner-modal-detail-item">
+                  <Phone size={16} />
+                  <div>
+                    <span>Contact</span>
+                    <strong>{incomingRequest.customerPhone || "+91 98765 43210"}</strong>
+                  </div>
+                </div>
+
+                <div className="partner-modal-detail-item partner-modal-detail-full">
+                  <MapPin size={16} />
+                  <div>
+                    <span>Service Address</span>
+                    <strong>{incomingRequest.address} {incomingRequest.distance ? `· ${incomingRequest.distance} away` : ""}</strong>
+                  </div>
+                </div>
+
+                <div className="partner-modal-detail-item partner-modal-detail-full">
+                  <CalendarClock size={16} />
+                  <div>
+                    <span>Requested Slot</span>
+                    <strong>{incomingRequest.slot}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="partner-modal-actions">
+                <button
+                  type="button"
+                  className="partner-modal-decline-btn"
+                  onClick={() => handleDeclineIncomingJob("Declined by partner")}
+                >
+                  <X size={16} /> Decline
+                </button>
+                <button
+                  type="button"
+                  className="partner-modal-accept-btn"
+                  onClick={handleAcceptIncomingJob}
+                >
+                  <Check size={18} /> Accept Job Request
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Notification Toast */}
+      {toastMessage && (
+        <aside className="partner-toast">
+          <CheckCircle size={18} color="var(--accent-teal)" />
+          <span>{toastMessage}</span>
+        </aside>
       )}
     </div>
   );
