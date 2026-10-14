@@ -24,7 +24,7 @@ import {
   Eye,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { bookings } from "../data/bookings.js";
+import { getSavedBookings } from "../utils/bookingStorage.js";
 import { notifications } from "../data/notifications.js";
 import Footer from "../components/Footer.jsx";
 import "./CustomerDashboard.css";
@@ -41,6 +41,7 @@ export default function CustomerPage({ type }) {
   const navigate = useNavigate();
   const { bookingId } = useParams();
   const [activeBookingFilter, setActiveBookingFilter] = useState("all");
+  const bookings = getSavedBookings();
   const booking = bookings.find((item) => item.id === bookingId) || bookings[0];
 
   const filteredBookings = bookings.filter((item) => {
