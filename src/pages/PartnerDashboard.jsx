@@ -20,15 +20,12 @@ import {
   ToggleRight,
   TrendingUp,
   Bell,
-  ChartNoAxesCombined,
   ChevronDown,
   ClipboardList,
   History,
   Mail,
   LayoutDashboard,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Percent,
   PhoneCall,
   Sparkles,
@@ -47,7 +44,6 @@ const partnerSections = [
   { id: "active", label: "Active Jobs", icon: Briefcase },
   { id: "history", label: "Job History", icon: History },
   { id: "earnings", label: "Earnings", icon: Wallet },
-  { id: "performance", label: "Performance", icon: ChartNoAxesCombined },
   { id: "profile", label: "Profile", icon: UserRound },
 ];
 
@@ -58,7 +54,6 @@ export default function PartnerDashboard() {
 
   const [isAvailable, setIsAvailable] = useState(true);
   const [activeSection, setActiveSection] = useState("overview");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -516,7 +511,7 @@ export default function PartnerDashboard() {
   }
 
   return (
-    <div className={`partner-app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+    <div className="partner-app-shell">
       {mobileMenuOpen && (
         <button
           type="button"
@@ -562,7 +557,6 @@ export default function PartnerDashboard() {
               className={`partner-nav-item ${activeSection === id ? "active" : ""}`}
               onClick={() => selectSection(id)}
               aria-current={activeSection === id ? "page" : undefined}
-              title={sidebarCollapsed ? label : undefined}
             >
               <Icon size={18} />
               <span>{label}</span>
@@ -574,7 +568,7 @@ export default function PartnerDashboard() {
         </nav>
 
         <div className="partner-sidebar-footer">
-          <button type="button" className="partner-sidebar-logout" onClick={handleLogout} title={sidebarCollapsed ? "Log out" : undefined}>
+          <button type="button" className="partner-sidebar-logout" onClick={handleLogout}>
             <LogOut size={17} />
             <span>Log out</span>
           </button>
@@ -584,15 +578,6 @@ export default function PartnerDashboard() {
       <div className="partner-main-column">
         <header className="partner-topbar">
           <div className="partner-topbar-start">
-            <button
-              type="button"
-              className="partner-icon-button partner-desktop-sidebar-toggle"
-              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {sidebarCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-            </button>
             <button
               type="button"
               className="partner-icon-button partner-mobile-menu-toggle"
@@ -729,7 +714,8 @@ export default function PartnerDashboard() {
                 </article>
               </section>
 
-              <div className="partner-dashboard-columns">
+              <div className="partner-overview-layout">
+                <div className="partner-overview-column">
                 <section className="partner-content-panel partner-priority-panel">
                   <div className="partner-panel-heading">
                     <div>
@@ -752,6 +738,8 @@ export default function PartnerDashboard() {
                   </button>
                 </section>
 
+                </div>
+                <div className="partner-overview-column">
                 <section className="partner-content-panel">
                   <div className="partner-panel-heading">
                     <div>
@@ -773,9 +761,9 @@ export default function PartnerDashboard() {
                     View active jobs <ArrowRight size={14} />
                   </button>
                 </section>
-              </div>
+                </div>
 
-              <div className="partner-dashboard-columns partner-lower-columns">
+                <div className="partner-overview-column">
                 <section className="partner-content-panel">
                   <div className="partner-panel-heading">
                     <div>
@@ -793,7 +781,9 @@ export default function PartnerDashboard() {
                     </div>
                   )}
                 </section>
+                </div>
 
+                <div className="partner-overview-column">
                 <section className="partner-content-panel">
                   <div className="partner-panel-heading">
                     <div>
@@ -813,9 +803,9 @@ export default function PartnerDashboard() {
                     </div>
                   )}
                 </section>
-              </div>
+                </div>
 
-              <div className="partner-dashboard-columns partner-insights-columns">
+                <div className="partner-overview-column">
                 <section className="partner-content-panel">
                   <div className="partner-panel-heading">
                     <div>
@@ -839,29 +829,44 @@ export default function PartnerDashboard() {
                     ))}
                   </div>
                 </section>
+                </div>
 
+                <div className="partner-overview-column">
                 <section className="partner-content-panel partner-performance-panel">
                   <div className="partner-panel-heading">
                     <div>
                       <span className="partner-overview-kicker">Your quality score</span>
                       <h2>Performance</h2>
                     </div>
-                    <button type="button" className="partner-small-link" onClick={() => selectSection("performance")}>
-                      Details <ArrowRight size={13} />
-                    </button>
                   </div>
                   <div className="partner-performance-row">
                     <span className="partner-performance-icon yellow"><Star size={17} fill="currentColor" /></span>
-                    <div><strong>{averageRating} / 5.0</strong><small>Customer rating</small></div>
+                    <div>
+                      <strong>{averageRating} / 5.0</strong>
+                      <small>Customer rating</small>
+                      <span className="partner-performance-meter"><span style={{ width: `${(averageRating / 5) * 100}%` }} /></span>
+                    </div>
                     <span className="partner-performance-trend"><ArrowUpRight size={14} /> Great</span>
                   </div>
                   <div className="partner-performance-row">
                     <span className="partner-performance-icon teal"><CheckCircle size={17} /></span>
-                    <div><strong>{completionRate}%</strong><small>Completion rate</small></div>
+                    <div>
+                      <strong>{completionRate}%</strong>
+                      <small>Completion rate</small>
+                      <span className="partner-performance-meter"><span style={{ width: `${completionRate}%` }} /></span>
+                    </div>
                     <span className="partner-performance-trend"><ArrowUpRight size={14} /> Strong</span>
+                  </div>
+                  <div className="partner-performance-row">
+                    <span className="partner-performance-icon orange"><Briefcase size={17} /></span>
+                    <div>
+                      <strong>{user.completedJobs || completedJobs.length}</strong>
+                      <small>Jobs completed</small>
+                    </div>
                   </div>
                   <div className="partner-performance-note"><Sparkles size={14} /> Keep up the great work with your customers.</div>
                 </section>
+              </div>
               </div>
             </>
           )}
@@ -888,7 +893,7 @@ export default function PartnerDashboard() {
           )}
 
           {activeSection === "active" && (
-            <section className="partner-content-panel partner-section-page">
+            <section className="partner-content-panel partner-section-page partner-active-jobs-page">
               <div className="partner-panel-heading">
                 <div>
                   <span className="partner-overview-kicker">Work in progress</span>
@@ -910,7 +915,7 @@ export default function PartnerDashboard() {
           )}
 
           {activeSection === "history" && (
-            <section className="partner-content-panel partner-section-page">
+            <section className="partner-content-panel partner-section-page partner-history-page">
               <div className="partner-panel-heading">
                 <div>
                   <span className="partner-overview-kicker">Your completed work</span>
@@ -961,40 +966,6 @@ export default function PartnerDashboard() {
                 <div><span>Earned today</span><strong>₹{todayEarnings.toLocaleString("en-IN")}</strong></div>
                 <div><span>Completed jobs</span><strong>{user.completedJobs || completedJobs.length}</strong></div>
                 <div><span>Average job value</span><strong>₹{completedJobs.length ? Math.round(completedJobs.reduce((total, job) => total + job.amount, 0) / completedJobs.length).toLocaleString("en-IN") : 0}</strong></div>
-              </div>
-            </section>
-          )}
-
-          {activeSection === "performance" && (
-            <section className="partner-content-panel partner-section-page">
-              <div className="partner-panel-heading">
-                <div>
-                  <span className="partner-overview-kicker">Your quality score</span>
-                  <h2>Performance summary</h2>
-                </div>
-              </div>
-              <div className="partner-performance-grid">
-                <article className="partner-performance-card">
-                  <span className="partner-performance-icon yellow"><Star size={20} fill="currentColor" /></span>
-                  <span>Average customer rating</span>
-                  <strong>{averageRating} <small>/ 5.0</small></strong>
-                  <div className="partner-performance-meter"><span style={{ width: `${(averageRating / 5) * 100}%` }} /></div>
-                  <small>Keep providing a five-star service.</small>
-                </article>
-                <article className="partner-performance-card">
-                  <span className="partner-performance-icon teal"><CheckCircle size={20} /></span>
-                  <span>Completion rate</span>
-                  <strong>{completionRate}<small>%</small></strong>
-                  <div className="partner-performance-meter"><span style={{ width: `${completionRate}%` }} /></div>
-                  <small>Jobs completed successfully.</small>
-                </article>
-                <article className="partner-performance-card">
-                  <span className="partner-performance-icon orange"><Briefcase size={20} /></span>
-                  <span>Jobs completed</span>
-                  <strong>{user.completedJobs || completedJobs.length}</strong>
-                  <div className="partner-performance-meter"><span style={{ width: "82%" }} /></div>
-                  <small>Your service history is growing.</small>
-                </article>
               </div>
             </section>
           )}
