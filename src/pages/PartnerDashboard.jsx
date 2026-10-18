@@ -255,6 +255,9 @@ export default function PartnerDashboard() {
       });
     }
 
+      }
+    }
+
     function handleJobCancelled({ bookingId }) {
       setIncomingRequest((prev) => {
         if (prev?.bookingId === bookingId) {
@@ -297,6 +300,9 @@ export default function PartnerDashboard() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [incomingRequest]);
 
+    };
+  }, [user, activeProId]);
+
   function handleAcceptIncomingJob() {
     if (!incomingRequest) return;
     const socket = getSocket();
@@ -327,6 +333,9 @@ export default function PartnerDashboard() {
       date: incomingRequest.slot?.split(",")[0]?.trim() || "Today",
       time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
       amount: Number(incomingRequest.amount) || 499,
+      date: incomingRequest.slot?.split(",")[0] || "Today",
+      time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
+      amount: incomingRequest.amount,
       status: "confirmed",
       progress: 0,
     };
@@ -337,6 +346,8 @@ export default function PartnerDashboard() {
     setIncomingRequest(null);
     selectSection("active");
     showToast(`✓ Accepted job ${incomingRequest.bookingId}! Moved directly to Active Jobs.`);
+    setIncomingRequest(null);
+    showToast(`✓ Accepted job ${incomingRequest.bookingId}! Customer notified instantly.`);
   }
 
   function handleDeclineIncomingJob(reason = "Provider is currently unavailable") {
@@ -350,6 +361,7 @@ export default function PartnerDashboard() {
     // Emit real-time decline response to customer
     socket.emit("provider_response", {
       bookingId,
+      bookingId: incomingRequest.bookingId,
       status: "declined",
       providerId: activeProId,
       providerName,
@@ -360,6 +372,8 @@ export default function PartnerDashboard() {
     setLeads((prev) => prev.filter((item) => item.bookingId !== bookingId && item.id !== bookingId));
     setIncomingRequest(null);
     showToast(`Declined job ${bookingId}. Customer notified.`);
+    setIncomingRequest(null);
+    showToast(`Declined job ${incomingRequest.bookingId}.`);
   }
 
   function handleAcceptJob(jobId) {
@@ -1174,6 +1188,8 @@ export default function PartnerDashboard() {
           }}
         >
           <div className="partner-request-modal" role="dialog" aria-modal="true" aria-labelledby="incoming-modal-title">
+        <div className="partner-modal-overlay">
+          <div className="partner-request-modal" role="dialog" aria-modal="true">
             <div className="partner-modal-header">
               <div className="partner-modal-header-title">
                 <div className="partner-modal-bell">
@@ -1198,6 +1214,13 @@ export default function PartnerDashboard() {
                   <X size={18} />
                 </button>
               </div>
+                  <h3>New Job Request!</h3>
+                  <p>Real-time booking inquiry</p>
+                </div>
+              </div>
+              <span className="partner-live-tag">
+                <span className="dot" /> LIVE
+              </span>
             </div>
 
             <div className="partner-modal-body">

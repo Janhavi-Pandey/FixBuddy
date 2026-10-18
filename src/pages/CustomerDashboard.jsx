@@ -79,6 +79,7 @@ export default function CustomerDashboard() {
     };
   }, []);
 
+  const bookingsList = useMemo(() => getSavedBookings(), []);
   const upcomingBooking =
     bookingsList.find((b) => b.status === "confirmed" || b.status === "in-progress") || bookingsList[0];
 

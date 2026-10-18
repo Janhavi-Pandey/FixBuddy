@@ -288,6 +288,7 @@ export default function Booking() {
                 <p>
                   We have sent your <strong>{service.name}</strong> request directly to {selectedProvider.name}'s
                   live dashboard. You can wait here or close this window to explore other services.
+                  live dashboard. Please keep this screen open while they review.
                 </p>
               </div>
 
@@ -344,6 +345,62 @@ export default function Booking() {
                 <CheckCircle2 size={13} style={{ verticalAlign: "middle", marginRight: 4, color: "var(--accent-teal)" }} />
                 Click <strong>✕</strong> or <strong>Explore Other Services</strong> to save this booking as <strong>In-Progress</strong> in your Bookings section while you browse.
               </p>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // --- STATE: ACCEPTED (Provider Confirmed Real-Time) ---
+  if (bookingStatus === "accepted") {
+    return (
+      <>
+        <TopBar />
+        <section className="booking-page">
+          <div className="container">
+            <div className="realtime-booking-status-card">
+              <div
+                style={{
+                  width: "72px",
+                  height: "72px",
+                  borderRadius: "50%",
+                  background: "rgba(41, 217, 168, 0.15)",
+                  color: "var(--accent-teal)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <CheckCircle2 size={46} />
+              </div>
+
+              </div>
+
+              <div className="confirm-summary">
+                <div>
+                  <span>Booking Reference</span>
+                  <strong>{currentBooking?.bookingId}</strong>
+                </div>
+                <div>
+                  <span>Requested Slot</span>
+                  <strong>{form.slot}</strong>
+                </div>
+                <div>
+                  <span>Address</span>
+                  <strong>{form.address}</strong>
+                </div>
+                <div>
+                  <span>Total Payable</span>
+                  <strong>₹{total}</strong>
+                </div>
+              </div>
+
+              <div className="status-actions-row">
+                <button type="button" className="btn-secondary" onClick={handleCancelRequest}>
+                  Cancel Request
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -432,6 +489,36 @@ export default function Booking() {
                 <Link to={`/tracking/${currentBooking?.bookingId}`} className="btn-primary">
                   Track Pro Live
                 </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // --- STATE: DECLINED (Provider Declined Real-Time) ---
+  if (bookingStatus === "declined") {
+    return (
+      <>
+        <TopBar />
+        <section className="booking-page">
+          <div className="container">
+            <div className="realtime-booking-status-card">
+              <div
+                style={{
+                  width: "72px",
+                  height: "72px",
+                  borderRadius: "50%",
+                  background: "rgba(255, 75, 75, 0.15)",
+                  color: "#ff4b4b",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <XCircle size={46} />
+              </div>
               </div>
             </div>
           </div>

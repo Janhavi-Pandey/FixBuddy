@@ -312,6 +312,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 38px 28px 30px;
+  padding: 36px 28px;
   text-align: center;
   display: flex;
   flex-direction: column;

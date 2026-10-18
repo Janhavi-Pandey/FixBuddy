@@ -63,6 +63,7 @@ export default function CustomerPage({ type }) {
     };
   }, []);
 
+  const bookings = getSavedBookings();
   const booking = bookings.find((item) => item.id === bookingId) || bookings[0];
 
   const filteredBookings = bookings.filter((item) => {
