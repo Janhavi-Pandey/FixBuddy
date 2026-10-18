@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -64,6 +64,20 @@ export default function CustomerDashboard() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [bookingsList, setBookingsList] = useState(() => getSavedBookings());
+
+  useEffect(() => {
+    function syncBookings() {
+      setBookingsList(getSavedBookings());
+    }
+    window.addEventListener("fixbuddy_bookings_updated", syncBookings);
+    window.addEventListener("storage", syncBookings);
+    return () => {
+      window.removeEventListener("fixbuddy_bookings_updated", syncBookings);
+      window.removeEventListener("storage", syncBookings);
+    };
+  }, []);
 
   const bookingsList = useMemo(() => getSavedBookings(), []);
   const upcomingBooking =

@@ -472,3 +472,118 @@
   }
 }
 @media (max-width: 820px) { .customer-page-sidebar { display: none; }.customer-page-content { min-height: calc(100vh - 68px); }.customer-page-panel { margin-top: 20px; } }
+
+/* Booking In-Progress Banner */
+.booking-in-progress-banner {
+  background: linear-gradient(135deg, rgba(255, 107, 74, 0.14), rgba(255, 193, 7, 0.08));
+  border: 1px solid rgba(255, 107, 74, 0.35);
+  border-radius: var(--radius-lg, 16px);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  animation: bannerSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bannerSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.banner-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.banner-pulse-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-orange, #ff6b4a);
+  box-shadow: 0 0 10px rgba(255, 107, 74, 0.6);
+  animation: pulseDot 1.4s infinite alternate;
+  flex-shrink: 0;
+}
+
+.banner-left strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary, #ffffff);
+  margin-bottom: 3px;
+}
+
+.banner-left p {
+  font-size: 13px;
+  color: var(--text-secondary, #94a3b8);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.banner-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-teal, #29d9a8);
+  color: #0a0d13;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill, 999px);
+  text-decoration: none;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.banner-explore-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(41, 217, 168, 0.3);
+}
+
+.banner-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary, #94a3b8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.banner-close-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text-primary, #ffffff);
+}
+
+@media (max-width: 640px) {
+  .booking-in-progress-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .banner-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+

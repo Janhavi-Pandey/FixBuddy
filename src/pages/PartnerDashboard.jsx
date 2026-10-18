@@ -205,6 +205,56 @@ export default function PartnerDashboard() {
       ) {
         playChimeSound("request");
         setIncomingRequest(jobData);
+
+        // Immediately add to Job Requests (leads) so if crossed/dismissed it remains accessible
+        const newLead = {
+          id: jobData.bookingId,
+          bookingId: jobData.bookingId,
+          customerName: jobData.customerName || "Customer",
+          phone: jobData.customerPhone || jobData.phone || "+91 98765 43210",
+          service: jobData.serviceName || jobData.service || "Service Request",
+          issue: jobData.notes || "Live Real-Time Booking",
+          location: jobData.address || jobData.location || "Nearby location",
+          distance: jobData.distance || "2.0 km away",
+          date: jobData.slot?.split(",")[0]?.trim() || "Today",
+          time: jobData.slot?.split(",")[1]?.trim() || "4:00 PM",
+          amount: Number(jobData.amount) || 499,
+          status: "pending",
+          rawJobData: jobData,
+        };
+
+        setLeads((prev) => {
+          const exists = prev.some((l) => l.bookingId === newLead.bookingId || l.id === newLead.id);
+          return exists ? prev : [newLead, ...prev];
+        });
+      }
+    }
+
+    function handleExistingRequests(requests) {
+      if (!Array.isArray(requests) || requests.length === 0) return;
+      const mapped = requests.map((jobData) => ({
+        id: jobData.bookingId,
+        bookingId: jobData.bookingId,
+        customerName: jobData.customerName || "Customer",
+        phone: jobData.customerPhone || jobData.phone || "+91 98765 43210",
+        service: jobData.serviceName || jobData.service || "Service Request",
+        issue: jobData.notes || "Live Real-Time Booking",
+        location: jobData.address || jobData.location || "Nearby location",
+        distance: jobData.distance || "2.0 km away",
+        date: jobData.slot?.split(",")[0]?.trim() || "Today",
+        time: jobData.slot?.split(",")[1]?.trim() || "4:00 PM",
+        amount: Number(jobData.amount) || 499,
+        status: "pending",
+        rawJobData: jobData,
+      }));
+
+      setLeads((prev) => {
+        const existingIds = new Set(prev.map((l) => l.bookingId || l.id));
+        const newItems = mapped.filter((m) => !existingIds.has(m.bookingId) && !existingIds.has(m.id));
+        return [...newItems, ...prev];
+      });
+    }
+
       }
     }
 
@@ -216,15 +266,40 @@ export default function PartnerDashboard() {
         }
         return prev;
       });
+      setLeads((prev) => prev.filter((item) => item.bookingId !== bookingId && item.id !== bookingId));
     }
 
     socket.on("new_job_request", handleNewJobRequest);
     socket.on("job_request_cancelled", handleJobCancelled);
+    socket.on("existing_pending_requests", handleExistingRequests);
 
     return () => {
       socket.off("connect", onConnect);
       socket.off("new_job_request", handleNewJobRequest);
       socket.off("job_request_cancelled", handleJobCancelled);
+      socket.off("existing_pending_requests", handleExistingRequests);
+    };
+  }, [user, activeProId]);
+
+  // Dismiss incoming modal via cross button without declining - preserves job in Job Requests section
+  function handleDismissIncomingModal() {
+    if (!incomingRequest) return;
+    const bookingId = incomingRequest.bookingId;
+    setIncomingRequest(null);
+    showToast(`Popup dismissed. Request ${bookingId} is saved in your "Job Requests" tab.`);
+  }
+
+  // Allow closing the popup modal with the Escape key
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === "Escape" && incomingRequest) {
+        handleDismissIncomingModal();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [incomingRequest]);
+
     };
   }, [user, activeProId]);
 
@@ -255,6 +330,9 @@ export default function PartnerDashboard() {
       service: incomingRequest.serviceName,
       issue: incomingRequest.notes || "Live Real-Time Booking",
       location: incomingRequest.address,
+      date: incomingRequest.slot?.split(",")[0]?.trim() || "Today",
+      time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
+      amount: Number(incomingRequest.amount) || 499,
       date: incomingRequest.slot?.split(",")[0] || "Today",
       time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
       amount: incomingRequest.amount,
@@ -263,6 +341,11 @@ export default function PartnerDashboard() {
     };
 
     setActiveJobs((prev) => [newActiveJob, ...prev]);
+    // Remove from leads
+    setLeads((prev) => prev.filter((item) => item.bookingId !== incomingRequest.bookingId && item.id !== incomingRequest.bookingId));
+    setIncomingRequest(null);
+    selectSection("active");
+    showToast(`✓ Accepted job ${incomingRequest.bookingId}! Moved directly to Active Jobs.`);
     setIncomingRequest(null);
     showToast(`✓ Accepted job ${incomingRequest.bookingId}! Customer notified instantly.`);
   }
@@ -270,12 +353,14 @@ export default function PartnerDashboard() {
   function handleDeclineIncomingJob(reason = "Provider is currently unavailable") {
     if (!incomingRequest) return;
     const socket = getSocket();
+    const bookingId = incomingRequest.bookingId;
 
     const currentPro = professionals.find((p) => p.id === activeProId);
     const providerName = user?.name || currentPro?.name || "Verified Partner";
 
     // Emit real-time decline response to customer
     socket.emit("provider_response", {
+      bookingId,
       bookingId: incomingRequest.bookingId,
       status: "declined",
       providerId: activeProId,
@@ -284,16 +369,67 @@ export default function PartnerDashboard() {
     });
 
     playChimeSound("decline");
+    setLeads((prev) => prev.filter((item) => item.bookingId !== bookingId && item.id !== bookingId));
+    setIncomingRequest(null);
+    showToast(`Declined job ${bookingId}. Customer notified.`);
     setIncomingRequest(null);
     showToast(`Declined job ${incomingRequest.bookingId}.`);
   }
 
   function handleAcceptJob(jobId) {
-    const job = leads.find((item) => item.id === jobId);
+    const job = leads.find((item) => item.id === jobId || item.bookingId === jobId);
     if (!job) return;
 
-    setLeads((prev) => prev.filter((item) => item.id !== jobId));
-    setActiveJobs((prev) => [{ ...job, status: "confirmed", progress: 0 }, ...prev]);
+    const socket = getSocket();
+    const currentPro = professionals.find((p) => p.id === activeProId);
+    const providerName = user?.name || currentPro?.name || "Verified Partner";
+
+    // Emit real-time acceptance response to customer
+    socket.emit("provider_response", {
+      bookingId: job.bookingId || job.id,
+      status: "accepted",
+      providerId: activeProId,
+      providerName,
+      estimatedArrival: currentPro?.eta || "15-20 mins",
+    });
+
+    playChimeSound("accept");
+
+    setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
+    const newActiveJob = {
+      ...job,
+      id: job.id || job.bookingId,
+      bookingId: job.bookingId || job.id,
+      status: "confirmed",
+      progress: 0,
+    };
+    setActiveJobs((prev) => [newActiveJob, ...prev]);
+    setIncomingRequest((prev) => (prev?.bookingId === (job.bookingId || job.id) ? null : prev));
+    selectSection("active");
+    showToast(`✓ Accepted job ${job.bookingId || job.id}! Moved directly to Active Jobs.`);
+  }
+
+  function handleDeclineJob(jobId, reason = "Declined by partner") {
+    const job = leads.find((item) => item.id === jobId || item.bookingId === jobId);
+    if (!job) return;
+
+    const socket = getSocket();
+    const currentPro = professionals.find((p) => p.id === activeProId);
+    const providerName = user?.name || currentPro?.name || "Verified Partner";
+
+    // Emit real-time decline response to customer
+    socket.emit("provider_response", {
+      bookingId: job.bookingId || job.id,
+      status: "declined",
+      providerId: activeProId,
+      providerName,
+      reason,
+    });
+
+    playChimeSound("decline");
+    setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
+    setIncomingRequest((prev) => (prev?.bookingId === (job.bookingId || job.id) ? null : prev));
+    showToast(`Declined request ${job.bookingId || job.id}. Customer notified.`);
   }
 
   function handleUpdateJob(jobId) {
@@ -377,7 +513,10 @@ export default function PartnerDashboard() {
   }
 
   function formatJobSchedule(job) {
-    return `${job.date}, ${job.time.replace(`${job.date}, `, "")}`;
+    if (!job) return "Scheduled";
+    if (!job.time) return job.date || "Today";
+    const dateStr = job.date || "Today";
+    return typeof job.time === "string" ? `${dateStr}, ${job.time.replace(`${dateStr}, `, "")}` : `${dateStr}`;
   }
 
   function renderRequestCard(job) {
@@ -399,7 +538,7 @@ export default function PartnerDashboard() {
         <div className="partner-job-card-footer">
           {renderJobDetailsLink(job)}
           <div className="partner-job-actions">
-            <button type="button" className="partner-decline-button" onClick={() => setLeads((prev) => prev.filter((item) => item.id !== job.id))}>
+            <button type="button" className="partner-decline-button" onClick={() => handleDeclineJob(job.id)}>
               Decline
             </button>
             <button type="button" className="partner-accept-button" onClick={() => handleAcceptJob(job.id)}>
@@ -1010,12 +1149,45 @@ export default function PartnerDashboard() {
               {detailJob.phone && <span><Phone size={15} /> {detailJob.phone}</span>}
               <strong><CircleDollarSign size={16} /> ₹{detailJob.amount.toLocaleString("en-IN")}</strong>
             </div>
+            {detailJob.status === "pending" && (
+              <div className="partner-job-actions" style={{ marginTop: "18px", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="partner-decline-button"
+                  onClick={() => {
+                    handleDeclineJob(detailJob.id);
+                    closeJobDetails();
+                  }}
+                >
+                  Decline
+                </button>
+                <button
+                  type="button"
+                  className="partner-accept-button"
+                  onClick={() => {
+                    handleAcceptJob(detailJob.id);
+                    closeJobDetails();
+                  }}
+                >
+                  <Check size={15} /> Accept Job
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}
 
       {/* Real-time Incoming Job Request Modal */}
       {incomingRequest && (
+        <div
+          className="partner-modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              handleDismissIncomingModal();
+            }
+          }}
+        >
+          <div className="partner-request-modal" role="dialog" aria-modal="true" aria-labelledby="incoming-modal-title">
         <div className="partner-modal-overlay">
           <div className="partner-request-modal" role="dialog" aria-modal="true">
             <div className="partner-modal-header">
@@ -1024,6 +1196,24 @@ export default function PartnerDashboard() {
                   <Bell size={20} />
                 </div>
                 <div>
+                  <h3 id="incoming-modal-title">New Job Request!</h3>
+                  <p>Real-time booking inquiry</p>
+                </div>
+              </div>
+              <div className="partner-modal-header-actions">
+                <span className="partner-live-tag">
+                  <span className="dot" /> LIVE
+                </span>
+                <button
+                  type="button"
+                  className="partner-modal-close-btn"
+                  onClick={handleDismissIncomingModal}
+                  aria-label="Close notification"
+                  title="Close popup (Request is saved to Job Requests)"
+                >
+                  <X size={18} />
+                </button>
+              </div>
                   <h3>New Job Request!</h3>
                   <p>Real-time booking inquiry</p>
                 </div>
@@ -1095,6 +1285,10 @@ export default function PartnerDashboard() {
                   <Check size={18} /> Accept Job Request
                 </button>
               </div>
+
+              <p className="partner-modal-dismiss-hint">
+                Busy right now? Click <strong>✕</strong> above to review this request later under <strong>Job Requests</strong>.
+              </p>
             </div>
           </div>
         </div>

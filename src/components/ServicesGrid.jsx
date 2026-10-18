@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   Wrench,
   Zap,
@@ -6,16 +7,20 @@ import {
   Wind,
   Cog,
   PaintRoller,
+  Hammer,
+  Bug,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { services } from "../data/services.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import "./ServicesGrid.css";
 
-const icons = { Wrench, Zap, Sparkles, Wind, Cog, PaintRoller };
+const icons = { Wrench, Zap, Sparkles, Wind, Cog, PaintRoller, Hammer, Bug };
 
 export default function ServicesGrid() {
+  const { user } = useAuth();
   const carouselRef = useRef(null);
   const [canScrollPrevious, setCanScrollPrevious] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(true);
@@ -34,11 +39,25 @@ export default function ServicesGrid() {
     carousel.scrollBy({ left: carousel.clientWidth, behavior: "smooth" });
   }
 
+  function checkScrollability() {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    setCanScrollPrevious(carousel.scrollLeft > 1);
+    setCanScrollNext(carousel.scrollLeft + carousel.clientWidth < carousel.scrollWidth - 1);
+  }
+
   function updateScrollControls(event) {
     const carousel = event.currentTarget;
     setCanScrollPrevious(carousel.scrollLeft > 1);
     setCanScrollNext(carousel.scrollLeft + carousel.clientWidth < carousel.scrollWidth - 1);
   }
+
+  useEffect(() => {
+    checkScrollability();
+    window.addEventListener("resize", checkScrollability);
+    return () => window.removeEventListener("resize", checkScrollability);
+  }, []);
+
 
   return (
     <section className="services" id="services">
@@ -69,11 +88,19 @@ export default function ServicesGrid() {
             aria-label="Popular services"
           >
             {services.map((service) => {
-              const Icon = icons[service.icon];
+              const Icon = icons[service.icon] || Wrench;
+              const targetUrl = !user
+                ? `/login?redirect=${encodeURIComponent(`/book/${service.id}`)}`
+                : user.role === "partner"
+                ? "/partner-dashboard"
+                : `/book/${service.id}`;
+
               return (
-                <article
+                <Link
+                  to={targetUrl}
                   className="service-card"
                   key={service.id}
+                  title={!user ? `Log in to book ${service.name}` : `Book ${service.name}`}
                 >
                   {service.image ? (
                     <img
@@ -84,7 +111,7 @@ export default function ServicesGrid() {
                   ) : (
                     <span
                       className="service-icon"
-                      style={{ background: `${service.color}22` }}
+                      style={{ background: `${service.color}22`, color: service.color }}
                     >
                       <Icon size={22} />
                     </span>
@@ -101,7 +128,7 @@ export default function ServicesGrid() {
                       <ArrowRight size={12} />
                     </span>
                   </span>
-                </article>
+                </Link>
               );
             })}
           </div>

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Bell,
@@ -22,6 +22,8 @@ import {
   RefreshCcw,
   CircleDashed,
   Eye,
+  X,
+  Compass,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getSavedBookings } from "../utils/bookingStorage.js";
@@ -39,8 +41,28 @@ const titles = {
 export default function CustomerPage({ type }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { bookingId } = useParams();
   const [activeBookingFilter, setActiveBookingFilter] = useState("all");
+  const [bookings, setBookings] = useState(() => getSavedBookings());
+  const [notificationBanner, setNotificationBanner] = useState(() =>
+    location.state?.message
+      ? { id: location.state.newlySavedBookingId, message: location.state.message }
+      : null
+  );
+
+  useEffect(() => {
+    function syncBookings() {
+      setBookings(getSavedBookings());
+    }
+    window.addEventListener("fixbuddy_bookings_updated", syncBookings);
+    window.addEventListener("storage", syncBookings);
+    return () => {
+      window.removeEventListener("fixbuddy_bookings_updated", syncBookings);
+      window.removeEventListener("storage", syncBookings);
+    };
+  }, []);
+
   const bookings = getSavedBookings();
   const booking = bookings.find((item) => item.id === bookingId) || bookings[0];
 
@@ -137,6 +159,31 @@ export default function CustomerPage({ type }) {
                   <p>View and manage your service history.</p>
                 </div>
               </div>
+
+              {notificationBanner && (
+                <div className="booking-in-progress-banner" role="status">
+                  <div className="banner-left">
+                    <span className="banner-pulse-dot" />
+                    <div>
+                      <strong>Booking In-Progress ({notificationBanner.id})</strong>
+                      <p>{notificationBanner.message}</p>
+                    </div>
+                  </div>
+                  <div className="banner-actions">
+                    <Link to="/services" className="banner-explore-btn">
+                      <Compass size={15} /> Explore Services
+                    </Link>
+                    <button
+                      type="button"
+                      className="banner-close-btn"
+                      onClick={() => setNotificationBanner(null)}
+                      aria-label="Close notification"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="bookings-filter-bar" aria-label="Booking filters">
                 {[

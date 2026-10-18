@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Loader2,
   Globe,
+  AlertCircle,
 } from "lucide-react";
 import TopBar from "../components/TopBar.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -49,6 +50,32 @@ const AppleIcon = ({ size = 18 }) => (
   </svg>
 );
 
+const availableCities = cities.filter((c) => c !== "Select City");
+
+const CITY_COORDINATES = [
+  { name: "Delhi", lat: 28.6139, lng: 77.209 },
+  { name: "Mumbai", lat: 19.076, lng: 72.8777 },
+  { name: "Bengaluru", lat: 12.9716, lng: 77.5946 },
+  { name: "Chandigarh", lat: 30.7333, lng: 76.7794 },
+  { name: "Pune", lat: 18.5204, lng: 73.8567 },
+  { name: "Hyderabad", lat: 17.385, lng: 78.4867 },
+];
+
+function getClosestCity(lat, lng) {
+  let closest = null;
+  let minDistance = Infinity;
+  for (const c of CITY_COORDINATES) {
+    const dLat = c.lat - lat;
+    const dLng = c.lng - lng;
+    const dist = Math.sqrt(dLat * dLat + dLng * dLng);
+    if (dist < minDistance) {
+      minDistance = dist;
+      closest = c.name;
+    }
+  }
+  return closest;
+}
+
 export default function Signup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -65,7 +92,7 @@ export default function Signup() {
     phone: "",
     password: "",
     category: services[0]?.name || "Plumbing Repair",
-    city: cities[0] || "Mumbai",
+    city: "",
     address: "",
     experience: "3-5 Years",
     latitude: null,
@@ -75,6 +102,7 @@ export default function Signup() {
 
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoStatus, setGeoStatus] = useState("");
+  const [geoError, setGeoError] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -105,9 +133,17 @@ export default function Signup() {
   function handleDetectLocation() {
     setGeoLoading(true);
     setGeoStatus("");
+    setGeoError("");
 
     if (!navigator.geolocation) {
-      setGeoStatus("Geolocation is not supported by your browser.");
+      setForm((prev) => ({
+        ...prev,
+        city: "",
+        latitude: null,
+        longitude: null,
+        locationMethod: "manual",
+      }));
+      setGeoError("Allow location access to fetch device location");
       setGeoLoading(false);
       return;
     }
@@ -116,33 +152,46 @@ export default function Signup() {
       (position) => {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
+        const detectedCity = getClosestCity(lat, lng) || "Mumbai";
 
         setForm((prev) => ({
           ...prev,
+          city: detectedCity,
           latitude: lat,
           longitude: lng,
           locationMethod: "gps",
-          address: `Detected GPS Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+          address: prev.address || `Detected GPS Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
         }));
-        setGeoStatus("Location detected via GPS successfully!");
+        setGeoStatus(`Location detected via GPS: ${detectedCity} (${lat.toFixed(2)}, ${lng.toFixed(2)})`);
+        setGeoError("");
         setGeoLoading(false);
       },
       () => {
-        const fallbackLat = 19.076;
-        const fallbackLng = 72.8777;
-
         setForm((prev) => ({
           ...prev,
-          latitude: fallbackLat,
-          longitude: fallbackLng,
-          locationMethod: "gps",
-          address: `Mumbai Central Area (GPS Approx: ${fallbackLat}, ${fallbackLng})`,
+          city: "",
+          latitude: null,
+          longitude: null,
+          locationMethod: "manual",
         }));
-        setGeoStatus("Using approximate device location (Mumbai).");
+        setGeoStatus("");
+        setGeoError("Allow location access to fetch device location");
         setGeoLoading(false);
       },
       { timeout: 8000, enableHighAccuracy: true }
     );
+  }
+
+  function handleCityChange(selectedCity) {
+    if (selectedCity === "DEVICE_LOCATION") {
+      handleDetectLocation();
+    } else {
+      updateField("city", selectedCity);
+      setGeoError("");
+      if (selectedCity) {
+        updateField("locationMethod", "manual");
+      }
+    }
   }
 
   function handleSubmit(e) {
@@ -151,6 +200,11 @@ export default function Signup() {
 
     if (!form.name.trim() || !form.email.trim() || !form.password.trim()) {
       setError("Please fill out all required fields.");
+      return;
+    }
+
+    if (!form.city || form.city === "Select City" || form.city === "DEVICE_LOCATION") {
+      setError("Please select a city or allow location access to continue.");
       return;
     }
 
@@ -334,7 +388,10 @@ export default function Signup() {
                 <div style={{ display: "flex", gap: "8px" }}>
                   <button
                     type="button"
-                    onClick={() => updateField("locationMethod", "manual")}
+                    onClick={() => {
+                      updateField("locationMethod", "manual");
+                      setGeoError("");
+                    }}
                     style={{
                       flex: 1,
                       padding: "8px 12px",
@@ -391,9 +448,11 @@ export default function Signup() {
                     <select
                       className="form-select"
                       value={form.city}
-                      onChange={(e) => updateField("city", e.target.value)}
+                      onChange={(e) => handleCityChange(e.target.value)}
                     >
-                      {cities.map((c) => (
+                      <option value="">Select City</option>
+                      <option value="DEVICE_LOCATION">Select location using device location</option>
+                      {availableCities.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
@@ -421,23 +480,44 @@ export default function Signup() {
                   </div>
                 )}
 
-                <a
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    fontSize: "12px",
-                    color: "var(--accent-blue)",
-                    textDecoration: "underline",
-                    marginTop: "2px",
-                  }}
-                >
-                  <ExternalLink size={12} />
-                  View location on Google Maps
-                </a>
+                {geoError && (
+                  <div
+                    style={{
+                      fontSize: "12px",
+                      color: "var(--accent-pink, #ff5c7c)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      background: "rgba(255, 92, 124, 0.1)",
+                      border: "1px solid rgba(255, 92, 124, 0.25)",
+                      padding: "8px 12px",
+                      borderRadius: "var(--radius-sm)",
+                    }}
+                  >
+                    <AlertCircle size={14} style={{ flexShrink: 0 }} />
+                    <span>{geoError}</span>
+                  </div>
+                )}
+
+                {form.latitude && form.longitude ? (
+                  <a
+                    href={googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      fontSize: "12px",
+                      color: "var(--accent-blue)",
+                      textDecoration: "underline",
+                      marginTop: "2px",
+                    }}
+                  >
+                    <ExternalLink size={12} />
+                    View location on Google Maps
+                  </a>
+                ) : null}
               </div>
 
               {/* Partner Specific Fields */}
