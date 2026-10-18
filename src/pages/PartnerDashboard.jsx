@@ -255,9 +255,6 @@ export default function PartnerDashboard() {
       });
     }
 
-      }
-    }
-
     function handleJobCancelled({ bookingId }) {
       setIncomingRequest((prev) => {
         if (prev?.bookingId === bookingId) {
@@ -299,9 +296,6 @@ export default function PartnerDashboard() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [incomingRequest]);
-
-    };
-  }, [user, activeProId]);
 
   function handleAcceptIncomingJob() {
     if (!incomingRequest) return;
