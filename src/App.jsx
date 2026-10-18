@@ -8,6 +8,8 @@ import PartnerDashboard from "./pages/PartnerDashboard.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import CustomerDashboard from "./pages/CustomerDashboard.jsx";
 import CustomerPage from "./pages/CustomerPage.jsx";
+import CustomerNotificationListener from "./components/CustomerNotificationListener.jsx";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
 function CustomerRoute({ children }) {
@@ -27,6 +29,8 @@ function CustomerRoute({ children }) {
 export default function App() {
   return (
     <AuthProvider>
+      <ScrollToTop />
+      <CustomerNotificationListener />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />

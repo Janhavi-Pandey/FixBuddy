@@ -25,9 +25,43 @@ export function saveBooking(newBooking) {
     const existing = raw ? JSON.parse(raw) : [];
     const updated = [newBooking, ...existing.filter((b) => b.id !== newBooking.id)];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    window.dispatchEvent(new Event("fixbuddy_bookings_updated"));
     return updated;
   } catch (e) {
     console.error("Error saving booking to localStorage:", e);
     return [newBooking];
+  }
+}
+
+export function updateBookingStatus(bookingId, status, extraFields = {}) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const existing = raw ? JSON.parse(raw) : [];
+    let matched = false;
+    const updated = existing.map((b) => {
+      if (b.id === bookingId || b.bookingId === bookingId) {
+        matched = true;
+        return {
+          ...b,
+          status,
+          ...extraFields,
+        };
+      }
+      return b;
+    });
+
+    if (!matched) {
+      const def = defaultBookings.find((b) => b.id === bookingId || b.bookingId === bookingId);
+      if (def) {
+        updated.unshift({ ...def, status, ...extraFields });
+      }
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    window.dispatchEvent(new Event("fixbuddy_bookings_updated"));
+    return updated;
+  } catch (e) {
+    console.error("Error updating booking status:", e);
+    return [];
   }
 }
