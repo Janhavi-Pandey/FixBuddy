@@ -17,11 +17,10 @@ import {
   Compass,
 } from "lucide-react";
 import TopBar from "../components/TopBar.jsx";
-import { services } from "../data/services.js";
+import { services as servicesMetadata } from "../data/services.js";
 import { professionals } from "../data/professionals.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getSocket, playChimeSound } from "../services/socket.js";
-import { saveBooking } from "../utils/bookingStorage.js";
 import "./Booking.css";
 
 const slots = ["Today, 4:00 PM", "Today, 6:00 PM", "Tomorrow, 10:00 AM", "Tomorrow, 2:00 PM"];
@@ -33,16 +32,51 @@ export default function Booking() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
 
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Fetch services from API on component mount
+  useEffect(() => {
+    async function fetchServices() {
+      try {
+        const response = await fetch("/api/services");
+        if (!response.ok) {
+          throw new Error("Failed to fetch services");
+        }
+        const apiServices = await response.json();
+
+        // Merge API data with visual metadata from services.js
+        const mergedServices = apiServices.map((apiService) => {
+          const metadata = servicesMetadata.find((m) => m.id === apiService.slug);
+          return {
+            id: apiService.slug, // Use slug as the string ID for navigation
+            name: apiService.name, // API is authoritative for name
+            tagline: apiService.description, // Map description to tagline
+            price: apiService.price, // API is authoritative for price
+            image: metadata?.image || "/Plumbing.png", // Preserve image from metadata
+            color: metadata?.color || "#3AA6FF", // Preserve color from metadata
+            icon: metadata?.icon || "Wrench", // Preserve icon from metadata
+          };
+        });
+
+        setServices(mergedServices);
+        setLoading(false);
+      } catch (err) {
+        console.error("Error fetching services:", err);
+        setError("Failed to load service information. Please try again.");
+        setLoading(false);
+      }
+    }
+
+    fetchServices();
+  }, []);
+
   const service = services.find((s) => s.id === serviceId) || services[0];
 
   // Match provider from query param or matching service or fallback to first professional
   const providerParam = searchParams.get("providerId");
-  const initialProvider =
-    professionals.find((p) => p.id === providerParam) ||
-    professionals.find((p) => p.serviceId === service.id) ||
-    professionals[0];
-
-  const [selectedProvider, setSelectedProvider] = useState(initialProvider);
+  const [selectedProvider, setSelectedProvider] = useState(professionals[0]);
 
   const [form, setForm] = useState({
     name: user?.name || "",
@@ -59,12 +93,14 @@ export default function Booking() {
 
   // Keep selectedProvider synchronized with serviceId and providerParam in URL
   useEffect(() => {
+    if (!service) return;
+
     const matched =
       professionals.find((p) => p.id === providerParam) ||
       professionals.find((p) => p.serviceId === service.id) ||
       professionals[0];
     setSelectedProvider(matched);
-  }, [service.id, providerParam]);
+  }, [service?.id, providerParam]);
 
   useEffect(() => {
     if (!user) {
@@ -84,9 +120,19 @@ export default function Booking() {
     const socket = getSocket();
     socketRef.current = socket;
 
-    if (user?.id) {
-      socket.emit("join_customer", { customerId: user.id });
+    function joinCustomerRoom() {
+      if (user?.dbId) {
+        socket.emit("join_customer", {
+          customerId: user.dbId,
+          bookingId: currentBooking?.bookingId,
+        });
+      }
     }
+
+    if (socket.connected) {
+      joinCustomerRoom();
+    }
+    socket.on("connect", joinCustomerRoom);
 
     function handleStatusUpdate(data) {
       console.log("[Booking] Received real-time status update:", data);
@@ -99,25 +145,6 @@ export default function Booking() {
         setBookingStatus("accepted");
         setCurrentBooking((prev) => ({ ...prev, ...data }));
 
-        // Persist to local bookings history
-        saveBooking({
-          id: data.bookingId,
-          serviceId: service.id,
-          serviceName: service.name,
-          partnerName: data.providerName || selectedProvider.name,
-          partnerInitials: (data.providerName || selectedProvider.name)
-            .split(" ")
-            .map((p) => p[0])
-            .slice(0, 2)
-            .join("")
-            .toUpperCase(),
-          date: form.slot.split(",")[0] || "Today",
-          time: form.slot.split(",")[1]?.trim() || "4:00 PM",
-          status: "confirmed",
-          amount: Math.round(service.price * (form.promo.trim().toUpperCase() === "FIRST20" ? 0.8 : 1)),
-          address: form.address,
-          rating: selectedProvider.rating || 4.9,
-        });
       } else if (data.status === "declined") {
         playChimeSound("decline");
         setBookingStatus("declined");
@@ -128,18 +155,19 @@ export default function Booking() {
     socket.on("booking_status_updated", handleStatusUpdate);
 
     return () => {
+      socket.off("connect", joinCustomerRoom);
       socket.off("booking_status_updated", handleStatusUpdate);
     };
-  }, [user, currentBooking, service, selectedProvider, form]);
+  }, [user, currentBooking, service?.id, selectedProvider, form]);
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
   const discount = form.promo.trim().toUpperCase() === "FIRST20" ? 0.2 : 0;
-  const total = Math.round(service.price * (1 - discount));
+  const total = service ? Math.round(service.price * (1 - discount)) : 0;
 
-  function handleConfirmBooking(e) {
+  async function handleConfirmBooking(e) {
     e.preventDefault();
 
     if (!selectedProvider) {
@@ -147,85 +175,113 @@ export default function Booking() {
       return;
     }
 
-    const bookingId = `FB-${Math.floor(1000 + Math.random() * 9000)}`;
-    const newBookingData = {
-      bookingId,
-      customerId: user?.id || "guest",
-      customerName: form.name,
-      customerPhone: user?.phone || "+91 98765 43210",
-      address: form.address,
-      slot: form.slot,
-      serviceId: service.id,
-      serviceName: service.name,
-      amount: total,
-      providerId: selectedProvider.id,
-      providerName: selectedProvider.name,
-      providerProfession: selectedProvider.profession,
-      distance: selectedProvider.distance,
-      notes: `Requested via FixBuddy Real-Time matching`,
-    };
+    if (!user?.dbId) {
+      alert("Please log in to book a service.");
+      return;
+    }
 
-    setCurrentBooking(newBookingData);
-    setBookingStatus("pending");
+    // Create booking in database first
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerId: user.dbId,
+          serviceSlug: service.id,
+          providerMockId: selectedProvider.id,
+          address: form.address,
+          city: user.city || "Mumbai",
+          slot: form.slot,
+          promoCode: form.promo,
+          notes: `Requested via FixBuddy Real-Time matching`,
+        }),
+      });
 
-    // Join room for this specific booking
-    const socket = getSocket();
-    socket.emit("join_customer", { customerId: user?.id, bookingId });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to create booking");
+      }
 
-    // Send real-time job request to the provider's socket room
-    console.log("[Booking] Emitting send_job_request to provider:", selectedProvider.id);
-    socket.emit("send_job_request", newBookingData);
+      const booking = await response.json();
+
+      // Use the database booking ID
+      const bookingId = booking.id.toString();
+
+      const newBookingData = {
+        bookingId,
+        customerId: user.dbId,
+        customerName: form.name,
+        customerPhone: user?.phone || "+91 98765 43210",
+        address: form.address,
+        slot: form.slot,
+        serviceId: service.id,
+        serviceName: service.name,
+        amount: total,
+        providerId: selectedProvider.id,
+        providerName: selectedProvider.name,
+        providerProfession: selectedProvider.profession,
+        distance: selectedProvider.distance,
+        notes: `Requested via FixBuddy Real-Time matching`,
+      };
+
+      setCurrentBooking(newBookingData);
+      setBookingStatus("pending");
+
+      // Join room for this specific booking
+      const socket = getSocket();
+      socket.emit("join_customer", { customerId: user.dbId, bookingId });
+
+      // Send real-time job request to the provider's socket room
+      console.log("[Booking] Emitting send_job_request to provider:", selectedProvider.id);
+      socket.emit("send_job_request", newBookingData);
+    } catch (err) {
+      console.error("[Booking] Failed to create booking:", err);
+      alert(`Failed to create booking: ${err.message}`);
+    }
   }
 
-  function handleCancelRequest() {
-    if (currentBooking) {
-      const socket = getSocket();
-      socket.emit("cancel_job_request", {
-        bookingId: currentBooking.bookingId,
-        customerId: user?.id,
+  async function handleCancelRequest() {
+    if (!currentBooking) return;
+
+    try {
+      const response = await fetch(`/api/bookings/${currentBooking.bookingId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "cancelled" }),
       });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to cancel booking");
+      }
+
+      setBookingStatus("idle");
+    } catch (error) {
+      console.error("[Booking] Failed to cancel booking:", error);
+      alert(`Failed to cancel booking: ${error.message}`);
     }
-    setBookingStatus("idle");
   }
 
   function handleRetryWithDifferentProvider() {
     setBookingStatus("idle");
   }
 
-  // Dismiss waiting card via cross sign or explore button, saving booking as "in-progress" so user can explore other services
+  // Dismiss the waiting card while leaving the persisted booking pending.
   function handleDismissToBookings() {
     if (!currentBooking) {
       navigate("/history");
       return;
     }
 
-    const inProgressBooking = {
-      id: currentBooking.bookingId,
-      bookingId: currentBooking.bookingId,
-      serviceId: service.id,
-      serviceName: service.name,
-      partnerName: currentBooking.providerName || selectedProvider.name,
-      partnerInitials: (currentBooking.providerName || selectedProvider.name)
-        .split(" ")
-        .map((p) => p[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase(),
-      date: form.slot.split(",")[0] || "Today",
-      time: form.slot.split(",")[1]?.trim() || "4:00 PM",
-      status: "in-progress", // Marked as in-progress as requested!
-      amount: total,
-      address: form.address,
-      rating: selectedProvider.rating || 4.9,
-    };
-
-    saveBooking(inProgressBooking);
+    if (!service) {
+      navigate("/history");
+      return;
+    }
 
     // Keep user in socket room for real-time acceptance updates across pages
     const socket = getSocket();
     if (socket && currentBooking.bookingId) {
       socket.emit("join_customer", {
-        customerId: user?.id,
+        customerId: user?.dbId,
         bookingId: currentBooking.bookingId,
       });
     }
@@ -233,7 +289,7 @@ export default function Booking() {
     navigate("/history", {
       state: {
         newlySavedBookingId: currentBooking.bookingId,
-        message: `Your booking (${currentBooking.bookingId}) is marked In-Progress! You can explore the rest of our services while waiting for the partner to confirm.`,
+        message: "You can continue exploring while your booking status updates.",
       },
     });
   }
@@ -247,10 +303,73 @@ export default function Booking() {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [bookingStatus, currentBooking, service, selectedProvider, form, total]);
+  }, [bookingStatus, currentBooking, service?.id, selectedProvider, form, total]);
 
   if (!user) {
     return null;
+  }
+
+  // Show loading state while fetching services
+  if (loading) {
+    return (
+      <>
+        <TopBar />
+        <section className="booking-page">
+          <div className="container">
+            <div style={{ textAlign: "center", padding: "60px 20px", color: "var(--text-secondary)" }}>
+              <p>Loading service information...</p>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // Show error state if fetch failed
+  if (error) {
+    return (
+      <>
+        <TopBar />
+        <section className="booking-page">
+          <div className="container">
+            <div style={{ textAlign: "center", padding: "60px 20px", color: "#ff4b4b" }}>
+              <p>{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                style={{
+                  marginTop: "16px",
+                  padding: "10px 20px",
+                  background: "var(--accent-orange, #ff6b00)",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  fontSize: "14px",
+                }}
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  // Show error if service not found
+  if (!service) {
+    return (
+      <>
+        <TopBar />
+        <section className="booking-page">
+          <div className="container">
+            <div style={{ textAlign: "center", padding: "60px 20px", color: "var(--text-secondary)" }}>
+              <p>Service not found. <Link to="/services">Browse all services</Link></p>
+            </div>
+          </div>
+        </section>
+      </>
+    );
   }
 
   // --- STATE: PENDING (Waiting for Provider Real-Time Response) ---

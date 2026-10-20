@@ -121,27 +121,79 @@ fixbuddy/
 
 ## 🚀 Quick Start Guide ⚡
 
-### 📋 Prerequisites
-* **Node.js:** v18.0.0 or higher 🟢
-* **npm:** v9.0.0 or higher 📦
+### Prerequisites
 
-### 📦 Local Setup Instructions
+- **Node.js:** `^20.19.0` or `>=22.12.0`. These are the requirements of the locked Vite and Oxlint versions; Node 18 is not supported by the current toolchain.
+- **npm:** use the version bundled with your supported Node.js installation.
+- **MySQL:** MySQL 8.0, for the schema in `database/schema.sql`.
 
-1. **Clone the repository: 📥**
+### Local setup
+
+1. Clone the repository and install exactly the dependencies in the lockfile:
+
    ```bash
-   git clone https://github.com/your-username/fixbuddy.git
+   git clone <repository-url>
    cd fixbuddy
+   npm ci
    ```
 
-2. **Install project dependencies: ⚙️**
+2. Create a new, empty local database named `fixbuddy` using MySQL Workbench or the MySQL command line. For example:
+
    ```bash
-   npm install
+   mysql -u <mysql-user> -p -e "CREATE DATABASE fixbuddy CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
    ```
 
-3. **Launch the development server: 🔥**
+   Copy `.env.example` to `.env` and edit `.env` with your own local MySQL connection details. In PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   The backend reads `DB_HOST`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. `PORT` is optional and defaults to `4000`. `VITE_SOCKET_URL` is optional for the frontend Socket.IO connection and defaults to `http://localhost:4000`. Keep `.env` local; do not commit credentials.
+
+3. Apply `database/schema.sql` to this new, empty database exactly once:
+
+   ```bash
+   mysql -u <mysql-user> -p fixbuddy < database/schema.sql
+   ```
+
+   **Do not rerun this schema against an existing or populated database.** It uses plain `CREATE TABLE` statements and is not idempotent.
+
+4. Seed the service catalog from the frontend's existing names, taglines, and prices:
+
+   ```bash
+   mysql -u <mysql-user> -p fixbuddy < database/seed_services.sql
+   ```
+
+   The seed stores each catalog tagline in `services.description`, which the API exposes to the frontend as its tagline. It uses `INSERT IGNORE` and the unique service-name constraint, so rerunning it does not duplicate or overwrite existing service rows.
+
+5. Seed the partner accounts and professional profiles after the service rows exist:
+
+   ```bash
+   mysql -u <mysql-user> -p fixbuddy < database/seed_partners.sql
+   ```
+
+   The partner seed uses `INSERT IGNORE` for partner users and professional profiles, but it depends on the service rows above. It supplies placeholder password hashes for mock authentication only.
+
+6. Start the backend and frontend in **separate terminals**, from the repository root:
+
+   Terminal 1:
+
+   ```bash
+   npm run server
+   ```
+
+   Terminal 2:
+
    ```bash
    npm run dev
    ```
+
+   Open the local URL printed by Vite (usually `http://localhost:5173`). The Vite development server proxies `/api` requests to the backend at `http://localhost:4000`.
+
+### Authentication and local-use limitation
+
+Authentication is a mock implementation, not secure account authentication. The partner seed contains placeholder password hashes, and some API operations rely on client-supplied IDs. Use this setup only for trusted local development; do not expose it to the public internet or use it for real credentials or production data.
 
 ---
 
@@ -149,7 +201,8 @@ fixbuddy/
 
 | Command 💻 | Purpose 🎯 |
 | :--- | :--- |
-| `npm run dev` 🚀 | Starts Vite local server with Hot Module Replacement (HMR) |
-| `npm run build` 🏗️ | Compiles optimized production bundle into `/dist` directory |
-| `npm run lint` 🔍 | Runs ESLint analysis across codebase to enforce code quality |
-| `npm run preview` 👁️ | Serves local production build for pre-deployment verification |
+| `npm run server` | Starts the Express API and Socket.IO backend on `PORT` (default `4000`) |
+| `npm run dev` | Starts the Vite frontend development server with Hot Module Replacement |
+| `npm run build` | Compiles the frontend bundle into `dist/` |
+| `npm run lint` | Runs Oxlint (`oxlint`) |
+| `npm run preview` | Serves the built frontend locally |

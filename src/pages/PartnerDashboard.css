@@ -733,21 +733,6 @@
   color: var(--accent-teal);
 }
 
-.partner-page-title>span {
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.partner-page-title h1 {
-  margin-top: 3px;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
-}
-
 .partner-topbar .availability-toggle {
   min-height: 38px;
   padding: 7px 12px;
@@ -1041,14 +1026,6 @@
 
   .partner-topbar-brand {
     display: none;
-  }
-
-  .partner-page-title>span {
-    display: none;
-  }
-
-  .partner-page-title h1 {
-    font-size: 14px;
   }
 
   .partner-topbar .availability-toggle {

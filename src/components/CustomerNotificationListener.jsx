@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getSocket, playChimeSound } from "../services/socket.js";
-import { updateBookingStatus } from "../utils/bookingStorage.js";
 import "./CustomerNotificationListener.css";
 
 export default function CustomerNotificationListener() {
@@ -16,9 +15,16 @@ export default function CustomerNotificationListener() {
 
     const socket = getSocket();
 
-    if (user?.id) {
-      socket.emit("join_customer", { customerId: user.id });
+    function joinCustomerRoom() {
+      if (user?.dbId) {
+        socket.emit("join_customer", { customerId: user.dbId });
+      }
     }
+
+    if (socket.connected) {
+      joinCustomerRoom();
+    }
+    socket.on("connect", joinCustomerRoom);
 
     function handleBookingStatusUpdate(data) {
       console.log("[CustomerNotificationListener] Received booking update:", data);
@@ -26,24 +32,17 @@ export default function CustomerNotificationListener() {
 
       if (data.status === "accepted") {
         playChimeSound("accept");
-        updateBookingStatus(data.bookingId, "confirmed", {
-          partnerName: data.providerName,
-          eta: data.estimatedArrival || "15-20 mins",
-        });
 
         setActiveAlert({
           type: "accepted",
           bookingId: data.bookingId,
-          title: "Booking Confirmed! 🎉",
+          title: "Booking Accepted",
           message: `${data.providerName || "Service Partner"} accepted your booking (${data.bookingId})! ETA: ${data.estimatedArrival || "15-20 mins"}.`,
           link: `/tracking/${data.bookingId}`,
           linkLabel: "Track Service Live",
         });
       } else if (data.status === "declined") {
         playChimeSound("decline");
-        updateBookingStatus(data.bookingId, "declined", {
-          declineReason: data.declineReason,
-        });
 
         setActiveAlert({
           type: "declined",
@@ -60,10 +59,11 @@ export default function CustomerNotificationListener() {
     socket.on("booking_status_changed", handleBookingStatusUpdate);
 
     return () => {
+      socket.off("connect", joinCustomerRoom);
       socket.off("booking_status_updated", handleBookingStatusUpdate);
       socket.off("booking_status_changed", handleBookingStatusUpdate);
     };
-  }, [user]);
+  }, [user?.dbId, user?.role]);
 
   // Auto-dismiss alert after 9 seconds
   useEffect(() => {

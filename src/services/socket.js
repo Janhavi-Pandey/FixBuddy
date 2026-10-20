@@ -7,11 +7,8 @@ export function getSocketUrl() {
   if (import.meta.env.VITE_SOCKET_URL) {
     return import.meta.env.VITE_SOCKET_URL;
   }
-  if (typeof window !== "undefined") {
-    // Vite dev server hosts socket.io directly, or port 4000 if running standalone server
-    return window.location.origin;
-  }
-  return "http://localhost:5173";
+  // Connect to standalone backend server on port 4000
+  return "http://localhost:4000";
 }
 
 export function getSocket() {
@@ -31,16 +28,6 @@ export function getSocket() {
 
     socketInstance.on("connect_error", (err) => {
       console.warn("[FixBuddy Socket] Connection error on", url, err.message);
-      // If primary origin fails and not already port 4000, try standalone server on port 4000
-      if (!url.includes(":4000") && typeof window !== "undefined" && window.location.port !== "4000") {
-        console.log("[FixBuddy Socket] Attempting fallback connection to http://localhost:4000...");
-        socketInstance.disconnect();
-        socketInstance = io("http://localhost:4000", {
-          autoConnect: true,
-          reconnection: true,
-          transports: ["websocket", "polling"],
-        });
-      }
     });
 
     socketInstance.on("disconnect", (reason) => {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
@@ -26,7 +26,9 @@ import {
   Compass,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { getSavedBookings } from "../utils/bookingStorage.js";
+import { getSocket } from "../services/socket.js";
+import CustomerReviewModal, { ReviewStars } from "../components/CustomerReview.jsx";
+import useCustomerReviews from "../hooks/useCustomerReviews.js";
 import { notifications } from "../data/notifications.js";
 import Footer from "../components/Footer.jsx";
 import "./CustomerDashboard.css";
@@ -44,30 +46,102 @@ export default function CustomerPage({ type }) {
   const location = useLocation();
   const { bookingId } = useParams();
   const [activeBookingFilter, setActiveBookingFilter] = useState("all");
-  const [bookings, setBookings] = useState(() => getSavedBookings());
+  const [bookings, setBookings] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(true);
+  const [bookingsError, setBookingsError] = useState(null);
+  const customerReviews = useCustomerReviews(bookings, user?.dbId);
   const [notificationBanner, setNotificationBanner] = useState(() =>
     location.state?.message
       ? { id: location.state.newlySavedBookingId, message: location.state.message }
       : null
   );
 
-  useEffect(() => {
-    function syncBookings() {
-      setBookings(getSavedBookings());
+  const fetchBookings = useCallback(async () => {
+    if (!user?.dbId) {
+      setBookings([]);
+      setBookingsLoading(false);
+      return;
     }
-    window.addEventListener("fixbuddy_bookings_updated", syncBookings);
-    window.addEventListener("storage", syncBookings);
-    return () => {
-      window.removeEventListener("fixbuddy_bookings_updated", syncBookings);
-      window.removeEventListener("storage", syncBookings);
-    };
-  }, []);
 
-  const booking = bookings.find((item) => item.id === bookingId) || bookings[0];
+    setBookingsLoading(true);
+    setBookingsError(null);
+    try {
+      const response = await fetch(`/api/bookings?customerId=${user.dbId}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch bookings");
+      }
+
+      const data = await response.json();
+      setBookings(data.map((item) => {
+        const partnerName = item.professionalName || "Professional not assigned";
+        const dateValue = String(item.scheduledDate).slice(0, 10);
+        const scheduledDate = new Date(`${dateValue}T00:00:00`);
+        const [hours, minutes] = item.scheduledTime.split(":").map(Number);
+        const scheduledTime = new Date(2000, 0, 1, hours, minutes).toLocaleTimeString("en-IN", {
+          hour: "numeric",
+          minute: "2-digit",
+        });
+
+        return {
+          id: String(item.id),
+          serviceId: item.serviceName.toLowerCase().replace(/\s+/g, "-"),
+          serviceName: item.serviceName,
+          partnerName,
+          partnerInitials: partnerName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase(),
+          date: Number.isNaN(scheduledDate.getTime())
+            ? dateValue
+            : scheduledDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+          time: Number.isNaN(hours) || Number.isNaN(minutes) ? item.scheduledTime : scheduledTime,
+          amount: item.agreedTotalPrice,
+          address: item.serviceAddress,
+          status: item.status,
+        };
+      }));
+    } catch (error) {
+      console.error("[CustomerPage] Error fetching bookings:", error);
+      setBookingsError("Failed to load bookings. Please try again.");
+    } finally {
+      setBookingsLoading(false);
+    }
+  }, [user?.dbId]);
+
+  useEffect(() => {
+    if (type !== "history" && type !== "tracking") return;
+    fetchBookings();
+  }, [fetchBookings, type]);
+
+  useEffect(() => {
+    if (type !== "history" && type !== "tracking") return;
+    const socket = getSocket();
+    if (!user?.dbId) return;
+
+    function joinCustomerRoom() {
+      socket.emit("join_customer", { customerId: user.dbId });
+    }
+    function handleBookingStatusUpdated() {
+      fetchBookings();
+    }
+
+    if (socket.connected) {
+      joinCustomerRoom();
+    }
+    socket.on("connect", joinCustomerRoom);
+    socket.on("booking_status_updated", handleBookingStatusUpdated);
+
+    return () => {
+      socket.off("connect", joinCustomerRoom);
+      socket.off("booking_status_updated", handleBookingStatusUpdated);
+    };
+  }, [user?.dbId, fetchBookings, type]);
+
+  const booking = bookings.find((item) => item.id === bookingId) || (!bookingId ? bookings[0] : null);
+  const bannerBooking = notificationBanner
+    ? bookings.find((item) => item.id === String(notificationBanner.id))
+    : null;
 
   const filteredBookings = bookings.filter((item) => {
     if (activeBookingFilter === "all") return true;
-    if (activeBookingFilter === "ongoing") return item.status === "in-progress" || item.status === "confirmed";
+    if (activeBookingFilter === "ongoing") return ["pending", "accepted", "in_progress"].includes(item.status);
     return item.status === activeBookingFilter;
   });
 
@@ -78,8 +152,9 @@ export default function CustomerPage({ type }) {
 
   function getStatusLabel(status) {
     const labels = {
-      "in-progress": "In-Progress",
-      confirmed: "Confirmed",
+      pending: "Pending",
+      accepted: "Accepted",
+      in_progress: "In Progress",
       completed: "Completed",
       cancelled: "Cancelled",
     };
@@ -164,7 +239,7 @@ export default function CustomerPage({ type }) {
                   <div className="banner-left">
                     <span className="banner-pulse-dot" />
                     <div>
-                      <strong>Booking In-Progress ({notificationBanner.id})</strong>
+                      <strong>Booking {bannerBooking ? getStatusLabel(bannerBooking.status) : "Pending"} ({notificationBanner.id})</strong>
                       <p>{notificationBanner.message}</p>
                     </div>
                   </div>
@@ -203,7 +278,11 @@ export default function CustomerPage({ type }) {
               </div>
 
               <div className="customer-bookings-list">
-                {filteredBookings.length > 0 ? (
+                {bookingsLoading ? (
+                  <div className="empty-state">Loading bookings...</div>
+                ) : bookingsError ? (
+                  <div className="empty-state" role="alert">{bookingsError}</div>
+                ) : filteredBookings.length > 0 ? (
                   filteredBookings.map((item) => {
                     const action = getBookingAction(item);
                     const ActionIcon = action.icon;
@@ -232,11 +311,46 @@ export default function CustomerPage({ type }) {
                         <div className="booking-card-side">
                           <strong className="booking-price">₹{item.amount}</strong>
 
-                          {item.status === "completed" && item.rating ? (
-                            <div className="booking-rating-badge">
-                              <Star size={13} fill="currentColor" /> {item.rating}
+                          {item.status === "completed" && customerReviews.reviewStates[item.id]?.status === "reviewed" && (
+                            <div className="booking-review-summary">
+                              <div className="booking-rating-badge">
+                                <ReviewStars rating={customerReviews.reviewStates[item.id].review.rating} />
+                                <strong>{customerReviews.reviewStates[item.id].review.rating}/5</strong>
+                              </div>
+                              {customerReviews.reviewStates[item.id].review.comment && (
+                                <p className="booking-review-comment">
+                                  {customerReviews.reviewStates[item.id].review.comment}
+                                </p>
+                              )}
                             </div>
-                          ) : null}
+                          )}
+
+                          {item.status === "completed" && customerReviews.reviewStates[item.id]?.status === "none" && (
+                            <button
+                              type="button"
+                              className="booking-secondary-button booking-rate-button"
+                              onClick={() => customerReviews.openReview(item.id)}
+                            >
+                              <Star size={15} /> Rate service
+                            </button>
+                          )}
+
+                          {item.status === "completed" && (
+                            !customerReviews.reviewStates[item.id] ||
+                            customerReviews.reviewStates[item.id].status === "loading"
+                          ) && (
+                            <span className="booking-review-loading" role="status">Checking review...</span>
+                          )}
+
+                          {item.status === "completed" && customerReviews.reviewStates[item.id]?.status === "error" && (
+                            <button
+                              type="button"
+                              className="booking-review-retry"
+                              onClick={() => customerReviews.loadReview(item.id)}
+                            >
+                              Retry review check
+                            </button>
+                          )}
 
                           <Link to={action.to} className={item.status === "cancelled" || item.status === "completed" ? "booking-secondary-button" : "booking-primary-button"}>
                             <ActionIcon size={16} />
@@ -425,21 +539,45 @@ export default function CustomerPage({ type }) {
 
           {type === "tracking" && (
             <section className="side-panel customer-page-panel">
-              <div className="empty-state">
-                <CheckCircle2 size={30} color="var(--accent-teal)" />
-                <strong>{booking.serviceName} is on the way</strong>
-                <p>
-                  <CalendarDays size={14} /> Today at {booking.time} · <MapPin size={14} /> {booking.address}
-                </p>
-                <span className="live-badge">LIVE STATUS</span>
-                <p>
-                  <Clock3 size={14} /> Your professional {booking.partnerName} is heading to you.
-                </p>
-              </div>
+              {bookingsLoading ? (
+                <div className="empty-state">Loading booking status...</div>
+              ) : bookingsError ? (
+                <div className="empty-state" role="alert">{bookingsError}</div>
+              ) : booking ? (
+                <div className="empty-state">
+                  <CheckCircle2 size={30} color="var(--accent-teal)" />
+                  <strong>{booking.serviceName}</strong>
+                  <span className={`booking-status-chip status-${booking.status}`}>{getStatusLabel(booking.status)}</span>
+                  <p>
+                    <CalendarDays size={14} /> {booking.date} at {booking.time} · <MapPin size={14} /> {booking.address}
+                  </p>
+                  <p>
+                    <Clock3 size={14} /> Professional: {booking.partnerName}
+                  </p>
+                </div>
+              ) : (
+                <div className="empty-state">Booking not found.</div>
+              )}
             </section>
           )}
         </div>
       </main>
+      {customerReviews.modalBooking && (
+        <CustomerReviewModal
+          booking={customerReviews.modalBooking}
+          userId={user.dbId}
+          review={customerReviews.reviewStates[customerReviews.modalBooking.id]?.review}
+          onClose={customerReviews.closeReview}
+          onConflict={() => {
+            customerReviews.keepReviewOpen(customerReviews.modalBooking.id);
+            customerReviews.loadReview(customerReviews.modalBooking.id);
+          }}
+          onSubmitted={(review) => {
+            customerReviews.markReviewed(String(review.bookingId), review);
+            customerReviews.loadReview(String(review.bookingId));
+          }}
+        />
+      )}
       <Footer compact />
     </div>
   );
