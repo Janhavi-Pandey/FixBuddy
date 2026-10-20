@@ -370,7 +370,7 @@ export default function PartnerDashboard() {
 
       setIncomingRequest(null);
 
-      // Refresh bookings from database
+      // Refresh bookings from the database
       await fetchBookings();
 
       selectSection("active");
@@ -475,7 +475,7 @@ export default function PartnerDashboard() {
       setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
       setIncomingRequest((prev) => (prev?.bookingId === bookingId ? null : prev));
 
-      // Refresh bookings from database
+      // Refresh bookings from the database
       await fetchBookings();
 
       selectSection("active");
@@ -535,7 +535,7 @@ export default function PartnerDashboard() {
       setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
       setIncomingRequest((prev) => (prev?.bookingId === bookingId ? null : prev));
 
-      // Refresh bookings from database
+      // Refresh bookings from the database
       await fetchBookings();
 
       showToast(`Declined request ${job.bookingId || job.id}. Customer notified.`);
@@ -679,9 +679,13 @@ export default function PartnerDashboard() {
     day: "numeric",
     month: "long",
   }).format(new Date());
+  const isToday = (date) =>
+    date === "Today" ||
+    (date &&
+      new Date(date).toDateString() === new Date().toDateString());
   const todayEarnings = earnings?.todayEarnings ?? 0;
-  const todayJobs = activeJobs.filter((job) => job.date === "Today").length +
-    completedJobs.filter((job) => job.date === "Today").length;
+  const todayJobs = activeJobs.filter((job) => isToday(job.date)).length +
+    completedJobs.filter((job) => isToday(job.date)).length;
   const totalEarnings = earnings?.totalEarnings ?? 0;
   const averageRating = user?.rating || 4.9;
   const completionRate = 98.5;
