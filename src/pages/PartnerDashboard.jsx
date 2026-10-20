@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -61,97 +61,85 @@ export default function PartnerDashboard() {
   // Real-time Socket.io state for Provider
   const [incomingRequest, setIncomingRequest] = useState(null);
   const [socketConnected, setSocketConnected] = useState(false);
-  const [activeProId, setActiveProId] = useState("pro-1"); // Default: Rajesh Kumar
+  // Map professionalProfileId to mock ID for Socket.IO compatibility
+  const activeProId = useMemo(() => {
+    const profileIdToMockId = {
+      1: "pro-1",
+      2: "pro-2",
+      3: "pro-3",
+    };
+    return profileIdToMockId[user?.professionalProfileId] || "pro-1";
+  }, [user?.professionalProfileId]);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const [leads, setLeads] = useState([
-    {
-      id: "JOB-4821",
-      bookingId: "FB-4821",
-      customerName: "Priya Sharma",
-      phone: "+91 98201 44552",
-      service: user?.category || "Plumbing Repair",
-      issue: "Kitchen sink drain clogged and water leaking under pipe",
-      location: "Andheri West, Mumbai",
-      distance: "2.4 km away",
-      date: "Today",
-      time: "Today, 4:30 PM",
-      amount: 499,
-      status: "pending",
-    },
-    {
-      id: "JOB-4822",
-      bookingId: "FB-4822",
-      customerName: "Amit Patel",
-      phone: "+91 97112 33419",
-      service: user?.category || "Plumbing Repair",
-      issue: "Bathroom tap replacement and water pressure check",
-      location: "Bandra East, Mumbai",
-      distance: "5.1 km away",
-      date: "Tomorrow",
-      time: "Tomorrow, 11:00 AM",
-      amount: 349,
-      status: "pending",
-    },
-  ]);
+  // Database-backed booking state
+  const [bookings, setBookings] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(true);
+  const [bookingsError, setBookingsError] = useState(null);
 
-  const [activeJobs, setActiveJobs] = useState([
-    {
-      id: "JOB-4818",
-      bookingId: "FB-4818",
-      customerName: "Rahul Mehta",
-      phone: "+91 98203 22841",
-      service: "Tap & Pipe Repair",
-      issue: "Replace a leaking kitchen tap and inspect the pipe joint.",
-      location: "Powai, Mumbai",
-      date: "Today",
-      time: "2:30 PM",
-      amount: 749,
-      status: "in-progress",
-      progress: 65,
-    },
-  ]);
+  // Hardcoded leads for new Socket.IO requests (not yet persisted)
+  const [leads, setLeads] = useState([]);
 
-  const [upcomingJobs] = useState([
-    {
-      id: "JOB-4830",
-      bookingId: "FB-4830",
-      customerName: "Meera Joshi",
-      phone: "+91 98701 11324",
-      service: "AC Servicing",
-      issue: "Routine split AC service and filter cleaning.",
-      location: "Powai, Mumbai",
-      date: "Tomorrow",
-      time: "10:00 AM",
-      amount: 899,
-      status: "confirmed",
-    },
-  ]);
+  // Derive job lists from database bookings
+  const activeJobs = bookings.filter((b) => b.status === "in_progress" || b.status === "accepted");
+  const upcomingJobs = bookings.filter((b) => b.status === "accepted");
+  const completedJobs = bookings.filter((b) => b.status === "completed");
+  const cancelledJobs = bookings.filter((b) => b.status === "cancelled");
 
-  const [completedJobs, setCompletedJobs] = useState([
-    {
-      id: "JOB-4809",
-      bookingId: "FB-4809",
-      customerName: "Vikram Malhotra",
-      service: "Drain Cleaning & Pipe Fix",
-      location: "Andheri West, Mumbai",
-      date: "Today",
-      time: "11:15 AM",
-      amount: 650,
-      rating: 5,
-    },
-    {
-      id: "JOB-4801",
-      bookingId: "FB-4801",
-      customerName: "Sneha Reddy",
-      service: "Main Valve Leakage Repair",
-      location: "Bandra West, Mumbai",
-      date: "2 days ago",
-      time: "Yesterday",
-      amount: 899,
-      rating: 5,
-    },
-  ]);
+  // Count pending jobs for the requests section
+  const pendingJobs = bookings.filter((b) => b.status === "pending");
+
+  // Fetch bookings from database on mount and when professionalProfileId changes
+  const fetchBookings = useCallback(async () => {
+    if (!user?.professionalProfileId) {
+      console.warn("[PartnerDashboard] No professionalProfileId available, skipping fetch");
+      setBookingsLoading(false);
+      return;
+    }
+
+    console.log("[PartnerDashboard] Fetching bookings for professionalProfileId:", user.professionalProfileId);
+    setBookingsLoading(true);
+    setBookingsError(null);
+
+    try {
+      const response = await fetch(`/api/bookings?professionalProfileId=${user.professionalProfileId}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch bookings");
+      }
+
+      const data = await response.json();
+      console.log("[PartnerDashboard] Fetched bookings:", data.length, "bookings");
+
+      // Map database bookings to dashboard format
+      const mappedBookings = data.map((b) => ({
+        id: b.id.toString(),
+        bookingId: b.id.toString(),
+        customerName: b.customerName,
+        phone: b.customerPhone,
+        service: b.serviceName,
+        issue: b.notes || "Service request",
+        location: b.serviceCity,
+        distance: undefined, // Not available from database
+        date: b.scheduledDate,
+        time: b.scheduledTime,
+        amount: b.agreedTotalPrice,
+        status: b.status,
+        progress: b.status === "in_progress" ? 65 : 0, // Only in-progress jobs have progress
+      }));
+
+      setBookings(mappedBookings);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error fetching bookings:", err);
+      setBookingsError("Failed to load bookings. Please try again.");
+    } finally {
+      setBookingsLoading(false);
+    }
+  }, [user?.professionalProfileId]);
+
+  // Fetch on mount and when professionalProfileId becomes available
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
 
   function showToast(msg) {
     setToastMessage(msg);
@@ -297,54 +285,65 @@ export default function PartnerDashboard() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [incomingRequest]);
 
-  function handleAcceptIncomingJob() {
+  async function handleAcceptIncomingJob() {
     if (!incomingRequest) return;
     const socket = getSocket();
 
     const currentPro = professionals.find((p) => p.id === activeProId);
     const providerName = user?.name || currentPro?.name || "Verified Partner";
 
-    // Emit real-time acceptance response to customer
-    socket.emit("provider_response", {
-      bookingId: incomingRequest.bookingId,
-      status: "accepted",
-      providerId: activeProId,
-      providerName,
-      estimatedArrival: currentPro?.eta || "15-20 mins",
-    });
+    // Persist to database first
+    const bookingId = incomingRequest.bookingId;
 
-    playChimeSound("accept");
+    // Check if bookingId looks like a numeric database ID (not an FB-#### format)
+    if (!bookingId || bookingId.startsWith("FB-")) {
+      console.error("[PartnerDashboard] Cannot accept booking with non-database ID:", bookingId);
+      setIncomingRequest(null);
+      showToast("This booking cannot be accepted via Socket.IO. Please use the database-backed booking flow.");
+      return;
+    }
 
-    // Add to partner active jobs
-    const newActiveJob = {
-      id: incomingRequest.bookingId,
-      bookingId: incomingRequest.bookingId,
-      customerName: incomingRequest.customerName,
-      phone: incomingRequest.customerPhone || "+91 98765 43210",
-      service: incomingRequest.serviceName,
-      issue: incomingRequest.notes || "Live Real-Time Booking",
-      location: incomingRequest.address,
-      date: incomingRequest.slot?.split(",")[0]?.trim() || "Today",
-      time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
-      amount: Number(incomingRequest.amount) || 499,
-      date: incomingRequest.slot?.split(",")[0] || "Today",
-      time: incomingRequest.slot?.split(",")[1]?.trim() || "4:00 PM",
-      amount: incomingRequest.amount,
-      status: "confirmed",
-      progress: 0,
-    };
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "accepted",
+          professionalProfileId: user.professionalProfileId,
+        }),
+      });
 
-    setActiveJobs((prev) => [newActiveJob, ...prev]);
-    // Remove from leads
-    setLeads((prev) => prev.filter((item) => item.bookingId !== incomingRequest.bookingId && item.id !== incomingRequest.bookingId));
-    setIncomingRequest(null);
-    selectSection("active");
-    showToast(`✓ Accepted job ${incomingRequest.bookingId}! Moved directly to Active Jobs.`);
-    setIncomingRequest(null);
-    showToast(`✓ Accepted job ${incomingRequest.bookingId}! Customer notified instantly.`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[PartnerDashboard] API error:", errorData);
+        throw new Error(errorData.message || "Failed to accept booking");
+      }
+
+      // Only after database update succeeds, emit Socket.IO for real-time feedback
+      socket.emit("provider_response", {
+        bookingId: incomingRequest.bookingId,
+        status: "accepted",
+        providerId: activeProId,
+        providerName,
+        estimatedArrival: currentPro?.eta || "15-20 mins",
+      });
+
+      playChimeSound("accept");
+
+      setIncomingRequest(null);
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      selectSection("active");
+      showToast(`✓ Accepted job ${bookingId}! Customer notified.`);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error accepting incoming job:", err);
+      showToast("Failed to accept job. Please try again.");
+    }
   }
 
-  function handleDeclineIncomingJob(reason = "Provider is currently unavailable") {
+  async function handleDeclineIncomingJob(reason = "Provider is currently unavailable") {
     if (!incomingRequest) return;
     const socket = getSocket();
     const bookingId = incomingRequest.bookingId;
@@ -352,25 +351,42 @@ export default function PartnerDashboard() {
     const currentPro = professionals.find((p) => p.id === activeProId);
     const providerName = user?.name || currentPro?.name || "Verified Partner";
 
-    // Emit real-time decline response to customer
-    socket.emit("provider_response", {
-      bookingId,
-      bookingId: incomingRequest.bookingId,
-      status: "declined",
-      providerId: activeProId,
-      providerName,
-      reason,
-    });
+    // Persist decline to database first
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}/decline`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          professionalProfileId: user.professionalProfileId,
+          reason,
+        }),
+      });
 
-    playChimeSound("decline");
-    setLeads((prev) => prev.filter((item) => item.bookingId !== bookingId && item.id !== bookingId));
-    setIncomingRequest(null);
-    showToast(`Declined job ${bookingId}. Customer notified.`);
-    setIncomingRequest(null);
-    showToast(`Declined job ${incomingRequest.bookingId}.`);
+      if (!response.ok) {
+        throw new Error("Failed to decline booking");
+      }
+
+      // Only after database update succeeds, emit Socket.IO for real-time feedback
+      socket.emit("provider_response", {
+        bookingId,
+        status: "declined",
+        providerId: activeProId,
+        providerName,
+        reason,
+      });
+
+      playChimeSound("decline");
+
+      setLeads((prev) => prev.filter((item) => item.bookingId !== bookingId && item.id !== bookingId));
+      setIncomingRequest(null);
+      showToast(`Declined job ${bookingId}. Customer notified.`);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error declining incoming job:", err);
+      showToast("Failed to decline job. Please try again.");
+    }
   }
 
-  function handleAcceptJob(jobId) {
+  async function handleAcceptJob(jobId) {
     const job = leads.find((item) => item.id === jobId || item.bookingId === jobId);
     if (!job) return;
 
@@ -378,32 +394,61 @@ export default function PartnerDashboard() {
     const currentPro = professionals.find((p) => p.id === activeProId);
     const providerName = user?.name || currentPro?.name || "Verified Partner";
 
-    // Emit real-time acceptance response to customer
-    socket.emit("provider_response", {
-      bookingId: job.bookingId || job.id,
-      status: "accepted",
-      providerId: activeProId,
-      providerName,
-      estimatedArrival: currentPro?.eta || "15-20 mins",
-    });
+    // Persist to database first
+    const bookingId = job.bookingId || job.id;
 
-    playChimeSound("accept");
+    // Check if bookingId looks like a numeric database ID (not an FB-#### format)
+    if (!bookingId || bookingId.startsWith("FB-")) {
+      console.error("[PartnerDashboard] Cannot accept booking with non-database ID:", bookingId);
+      setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
+      setIncomingRequest((prev) => (prev?.bookingId === bookingId ? null : prev));
+      showToast("This booking cannot be accepted via Socket.IO. Please use the database-backed booking flow.");
+      return;
+    }
 
-    setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
-    const newActiveJob = {
-      ...job,
-      id: job.id || job.bookingId,
-      bookingId: job.bookingId || job.id,
-      status: "confirmed",
-      progress: 0,
-    };
-    setActiveJobs((prev) => [newActiveJob, ...prev]);
-    setIncomingRequest((prev) => (prev?.bookingId === (job.bookingId || job.id) ? null : prev));
-    selectSection("active");
-    showToast(`✓ Accepted job ${job.bookingId || job.id}! Moved directly to Active Jobs.`);
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "accepted",
+          professionalProfileId: user.professionalProfileId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[PartnerDashboard] API error:", errorData);
+        throw new Error(errorData.message || "Failed to accept booking");
+      }
+
+      // Only after database update succeeds, emit Socket.IO for real-time feedback
+      socket.emit("provider_response", {
+        bookingId: job.bookingId || job.id,
+        status: "accepted",
+        providerId: activeProId,
+        providerName,
+        estimatedArrival: currentPro?.eta || "15-20 mins",
+      });
+
+      playChimeSound("accept");
+
+      // Remove from leads (Socket.IO requests)
+      setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
+      setIncomingRequest((prev) => (prev?.bookingId === bookingId ? null : prev));
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      selectSection("active");
+      showToast(`✓ Accepted job ${bookingId}! Customer notified.`);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error accepting job:", err);
+      showToast("Failed to accept job. Please try again.");
+    }
   }
 
-  function handleDeclineJob(jobId, reason = "Declined by partner") {
+  async function handleDeclineJob(jobId, reason = "Declined by partner") {
     const job = leads.find((item) => item.id === jobId || item.bookingId === jobId);
     if (!job) return;
 
@@ -411,55 +456,165 @@ export default function PartnerDashboard() {
     const currentPro = professionals.find((p) => p.id === activeProId);
     const providerName = user?.name || currentPro?.name || "Verified Partner";
 
-    // Emit real-time decline response to customer
-    socket.emit("provider_response", {
-      bookingId: job.bookingId || job.id,
-      status: "declined",
-      providerId: activeProId,
-      providerName,
-      reason,
-    });
+    // Persist decline to database first
+    const bookingId = job.bookingId || job.id;
 
-    playChimeSound("decline");
-    setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
-    setIncomingRequest((prev) => (prev?.bookingId === (job.bookingId || job.id) ? null : prev));
-    showToast(`Declined request ${job.bookingId || job.id}. Customer notified.`);
+    // Check if bookingId looks like a numeric database ID (not an FB-#### format)
+    if (!bookingId || bookingId.startsWith("FB-")) {
+      console.error("[PartnerDashboard] Cannot decline booking with non-database ID:", bookingId);
+      setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
+      setIncomingRequest((prev) => (prev?.bookingId === bookingId ? null : prev));
+      showToast("This booking cannot be declined via Socket.IO. Please use the database-backed booking flow.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}/decline`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          professionalProfileId: user.professionalProfileId,
+          reason,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to decline booking");
+      }
+
+      // Only after database update succeeds, emit Socket.IO for real-time feedback
+      socket.emit("provider_response", {
+        bookingId: job.bookingId || job.id,
+        status: "declined",
+        providerId: activeProId,
+        providerName,
+        reason,
+      });
+
+      playChimeSound("decline");
+
+      // Remove from leads
+      setLeads((prev) => prev.filter((item) => item.id !== jobId && item.bookingId !== jobId));
+      setIncomingRequest((prev) => (prev?.bookingId === bookingId ? null : prev));
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      showToast(`Declined request ${job.bookingId || job.id}. Customer notified.`);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error declining job:", err);
+      showToast("Failed to decline job. Please try again.");
+    }
   }
 
-  function handleUpdateJob(jobId) {
-    setActiveJobs((prev) =>
-      prev.map((job) =>
-        job.id === jobId
-          ? { ...job, status: "in-progress", progress: Math.max(job.progress || 0, 65) }
-          : job
-      )
-    );
+  async function handleUpdateJob(jobId) {
+    try {
+      const response = await fetch(`/api/bookings/${jobId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "in_progress",
+          professionalProfileId: user.professionalProfileId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[PartnerDashboard] API error:", errorData);
+        throw new Error(errorData.message || "Failed to update job status");
+      }
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      showToast("Job status updated to in-progress");
+    } catch (err) {
+      console.error("[PartnerDashboard] Error updating job:", err);
+      showToast(err.message || "Failed to update job. Please try again.");
+    }
   }
 
-  function handleCompleteJob(jobId) {
-    const job = activeJobs.find((item) => item.id === jobId);
-    if (!job) return;
+  async function handleCompleteJob(jobId) {
+    try {
+      const response = await fetch(`/api/bookings/${jobId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "completed",
+          professionalProfileId: user.professionalProfileId,
+        }),
+      });
 
-    setActiveJobs((prev) => prev.filter((item) => item.id !== jobId));
-    setCompletedJobs((prev) => [
-      {
-        id: job.id,
-        bookingId: job.bookingId,
-        customerName: job.customerName,
-        service: job.service,
-        location: job.location,
-        date: "Today",
-        time: "Just now",
-        amount: job.amount,
-        rating: 5,
-      },
-      ...prev,
-    ]);
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[PartnerDashboard] API error:", errorData);
+        throw new Error(errorData.message || "Failed to complete job");
+      }
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      showToast("Job completed successfully!");
+    } catch (err) {
+      console.error("[PartnerDashboard] Error completing job:", err);
+      showToast(err.message || "Failed to complete job. Please try again.");
+    }
   }
 
-  function handleLogout() {
-    logout();
-    navigate("/login?role=partner");
+  // Accept a database booking (from pendingJobs)
+  async function handleAcceptBooking(bookingId) {
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "accepted",
+          professionalProfileId: user.professionalProfileId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[PartnerDashboard] API error:", errorData);
+        throw new Error(errorData.message || "Failed to accept booking");
+      }
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      showToast(`✓ Accepted booking ${bookingId}!`);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error accepting booking:", err);
+      showToast(err.message || "Failed to accept booking. Please try again.");
+    }
+  }
+
+  // Decline a database booking (from pendingJobs)
+  async function handleDeclineBooking(bookingId) {
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}/decline`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          professionalProfileId: user.professionalProfileId,
+          reason: "Declined by partner",
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[PartnerDashboard] API error:", errorData);
+        throw new Error(errorData.message || "Failed to decline booking");
+      }
+
+      // Refresh bookings from database
+      await fetchBookings();
+
+      showToast(`Declined booking ${bookingId}.`);
+    } catch (err) {
+      console.error("[PartnerDashboard] Error declining booking:", err);
+      showToast(err.message || "Failed to decline booking. Please try again.");
+    }
   }
 
   function selectSection(section) {
@@ -469,8 +624,16 @@ export default function PartnerDashboard() {
     setNotificationsOpen(false);
   }
 
-  function getSectionTitle() {
-    return partnerSections.find((section) => section.id === activeSection)?.label || "Overview";
+  function handleDismissIncomingModal() {
+    if (!incomingRequest) return;
+    const bookingId = incomingRequest.bookingId;
+    setIncomingRequest(null);
+    showToast(`Popup dismissed. Request ${bookingId} is saved in your "Job Requests" tab.`);
+  }
+
+  function handleLogout() {
+    logout();
+    navigate("/login?role=partner");
   }
 
   const today = new Intl.DateTimeFormat("en-IN", {
@@ -514,6 +677,7 @@ export default function PartnerDashboard() {
   }
 
   function renderRequestCard(job) {
+    const isFromLeads = leads.some((l) => l.id === job.id || l.bookingId === job.bookingId);
     return (
       <article className="partner-job-card partner-request-card" key={job.id}>
         <div className="partner-job-card-top">
@@ -532,10 +696,10 @@ export default function PartnerDashboard() {
         <div className="partner-job-card-footer">
           {renderJobDetailsLink(job)}
           <div className="partner-job-actions">
-            <button type="button" className="partner-decline-button" onClick={() => handleDeclineJob(job.id)}>
+            <button type="button" className="partner-decline-button" onClick={() => isFromLeads ? handleDeclineJob(job.id) : handleDeclineBooking(job.bookingId)}>
               Decline
             </button>
-            <button type="button" className="partner-accept-button" onClick={() => handleAcceptJob(job.id)}>
+            <button type="button" className="partner-accept-button" onClick={() => isFromLeads ? handleAcceptJob(job.id) : handleAcceptBooking(job.bookingId)}>
               <Check size={15} /> Accept
             </button>
           </div>
@@ -545,7 +709,8 @@ export default function PartnerDashboard() {
   }
 
   function renderActiveJobCard(job) {
-    const isInProgress = job.status === "in-progress";
+    const isInProgress = job.status === "in_progress";
+    const isAccepted = job.status === "accepted";
     const progress = job.progress || (isInProgress ? 65 : 0);
     return (
       <article className="partner-job-card partner-active-card" key={job.id}>
@@ -564,20 +729,34 @@ export default function PartnerDashboard() {
           <span><CalendarClock size={14} /> {formatJobSchedule(job)}</span>
           <span><CircleDollarSign size={14} /> ₹{job.amount.toLocaleString("en-IN")} offered</span>
         </div>
-        <div className="partner-job-progress">
-          <div><span>Job progress</span><strong>{progress}%</strong></div>
-          <span className="partner-progress-track"><span style={{ width: `${progress}%` }} /></span>
-        </div>
+        {isInProgress && (
+          <div className="partner-job-progress">
+            <div><span>Job progress</span><strong>{progress}%</strong></div>
+            <span className="partner-progress-track"><span style={{ width: `${progress}%` }} /></span>
+          </div>
+        )}
         <div className="partner-job-card-footer">
           {renderJobDetailsLink(job)}
-          <button
-            type="button"
-            className="partner-accept-button"
-            onClick={() => isInProgress ? handleCompleteJob(job.id) : handleUpdateJob(job.id)}
-          >
-            {isInProgress ? <CheckCircle size={15} /> : <ArrowRight size={15} />}
-            {isInProgress ? "Complete job" : "Start job"}
-          </button>
+          {isAccepted && (
+            <button
+              type="button"
+              className="partner-accept-button"
+              onClick={() => handleUpdateJob(job.id)}
+            >
+              <ArrowRight size={15} />
+              Start job
+            </button>
+          )}
+          {isInProgress && (
+            <button
+              type="button"
+              className="partner-accept-button"
+              onClick={() => handleCompleteJob(job.id)}
+            >
+              <CheckCircle size={15} />
+              Complete job
+            </button>
+          )}
         </div>
       </article>
     );
@@ -723,29 +902,16 @@ export default function PartnerDashboard() {
               <img src="/FixBuddy-logo.png" alt="" />
               <span>FixBuddy</span>
             </Link>
-            <div className="partner-page-title">
-              {activeSection !== "overview" && <h1>{getSectionTitle()}</h1>}
-            </div>
           </div>
 
           <div className="partner-topbar-actions">
-            {/* Live Socket Status & Provider Persona Switcher */}
+            {/* Live Socket Status & Provider Persona Display */}
             <div className={`partner-socket-status-badge ${socketConnected ? "connected" : ""}`}>
               <span className="socket-dot" />
               <span>Live Socket:</span>
-              <select
-                className="partner-pro-switcher"
-                value={activeProId}
-                onChange={(e) => setActiveProId(e.target.value)}
-                title="Select which provider identity receives incoming job requests"
-              >
-                {professionals.map((pro) => (
-                  <option key={pro.id} value={pro.id}>
-                    {pro.name} ({pro.profession})
-                  </option>
-                ))}
-                {user?.id && <option value={user.id}>{user.name} (My Account)</option>}
-              </select>
+              <span className="partner-pro-display">
+                {user?.name || "Partner"} ({user?.category || "Professional"})
+              </span>
             </div>
 
             <button
@@ -1011,10 +1177,26 @@ export default function PartnerDashboard() {
                   <span className="partner-overview-kicker">Grow your business</span>
                   <h2>New job requests</h2>
                 </div>
-                <span className="partner-panel-count">{leads.length} waiting</span>
+                <span className="partner-panel-count">{leads.length + pendingJobs.length} waiting</span>
               </div>
-              {leads.length ? (
-                <div className="partner-job-list">{leads.map(renderRequestCard)}</div>
+              {leads.length > 0 || pendingJobs.length > 0 ? (
+                <div className="partner-job-list">
+                  {leads.map(renderRequestCard)}
+                  {pendingJobs.map((job) => renderRequestCard({
+                    id: job.bookingId,
+                    bookingId: job.bookingId,
+                    customerName: job.customerName,
+                    phone: job.phone,
+                    service: job.service,
+                    issue: job.issue,
+                    location: job.location,
+                    distance: job.distance,
+                    date: job.date,
+                    time: job.time,
+                    amount: job.amount,
+                    status: job.status,
+                  }))}
+                </div>
               ) : (
                 <div className="partner-empty-state">
                   <span><CheckCircle size={20} /></span>
@@ -1182,8 +1364,6 @@ export default function PartnerDashboard() {
           }}
         >
           <div className="partner-request-modal" role="dialog" aria-modal="true" aria-labelledby="incoming-modal-title">
-        <div className="partner-modal-overlay">
-          <div className="partner-request-modal" role="dialog" aria-modal="true">
             <div className="partner-modal-header">
               <div className="partner-modal-header-title">
                 <div className="partner-modal-bell">
@@ -1208,13 +1388,6 @@ export default function PartnerDashboard() {
                   <X size={18} />
                 </button>
               </div>
-                  <h3>New Job Request!</h3>
-                  <p>Real-time booking inquiry</p>
-                </div>
-              </div>
-              <span className="partner-live-tag">
-                <span className="dot" /> LIVE
-              </span>
             </div>
 
             <div className="partner-modal-body">

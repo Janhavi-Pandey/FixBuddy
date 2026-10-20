@@ -51,7 +51,7 @@ export function setupSocketServer(httpServer) {
     // Customer joins their personal room and booking room
     socket.on("join_customer", ({ customerId, bookingId }) => {
       if (customerId) {
-        socket.join(`customer:${customerId}`);
+        socket.join(`customer:${String(customerId)}`);
         console.log(`[Socket] Customer ${customerId} joined customer:${customerId}`);
       }
       if (bookingId) {
