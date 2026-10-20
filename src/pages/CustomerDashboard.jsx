@@ -28,6 +28,8 @@ import { services as servicesMetadata } from "../data/services.js";
 import { notifications } from "../data/notifications.js";
 import { professionals } from "../data/professionals.js";
 import { getSocket } from "../services/socket.js";
+import CustomerReviewModal from "../components/CustomerReview.jsx";
+import useCustomerReviews from "../hooks/useCustomerReviews.js";
 import Footer from "../components/Footer.jsx";
 import "./CustomerDashboard.css";
 
@@ -74,6 +76,7 @@ export default function CustomerDashboard() {
   const [bookingsList, setBookingsList] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState(null);
+  const customerReviews = useCustomerReviews(bookingsList, user?.dbId);
 
   // Fetch bookings from database
   const fetchBookings = useCallback(async () => {
@@ -342,6 +345,22 @@ export default function CustomerDashboard() {
           </div>
         </div>
       </main>
+      {customerReviews.modalBooking && (
+        <CustomerReviewModal
+          booking={customerReviews.modalBooking}
+          userId={user.dbId}
+          review={customerReviews.reviewStates[customerReviews.modalBooking.id]?.review}
+          onClose={customerReviews.closeReview}
+          onConflict={() => {
+            customerReviews.keepReviewOpen(customerReviews.modalBooking.id);
+            customerReviews.loadReview(customerReviews.modalBooking.id);
+          }}
+          onSubmitted={(review) => {
+            customerReviews.markReviewed(String(review.bookingId), review);
+            customerReviews.loadReview(String(review.bookingId));
+          }}
+        />
+      )}
       <Footer compact />
     </div>
   );

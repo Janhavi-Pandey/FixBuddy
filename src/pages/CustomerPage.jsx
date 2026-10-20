@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getSocket } from "../services/socket.js";
+import CustomerReviewModal, { ReviewStars } from "../components/CustomerReview.jsx";
+import useCustomerReviews from "../hooks/useCustomerReviews.js";
 import { notifications } from "../data/notifications.js";
 import Footer from "../components/Footer.jsx";
 import "./CustomerDashboard.css";
@@ -47,6 +49,7 @@ export default function CustomerPage({ type }) {
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState(null);
+  const customerReviews = useCustomerReviews(bookings, user?.dbId);
   const [notificationBanner, setNotificationBanner] = useState(() =>
     location.state?.message
       ? { id: location.state.newlySavedBookingId, message: location.state.message }
@@ -308,11 +311,46 @@ export default function CustomerPage({ type }) {
                         <div className="booking-card-side">
                           <strong className="booking-price">₹{item.amount}</strong>
 
-                          {item.status === "completed" && item.rating ? (
-                            <div className="booking-rating-badge">
-                              <Star size={13} fill="currentColor" /> {item.rating}
+                          {item.status === "completed" && customerReviews.reviewStates[item.id]?.status === "reviewed" && (
+                            <div className="booking-review-summary">
+                              <div className="booking-rating-badge">
+                                <ReviewStars rating={customerReviews.reviewStates[item.id].review.rating} />
+                                <strong>{customerReviews.reviewStates[item.id].review.rating}/5</strong>
+                              </div>
+                              {customerReviews.reviewStates[item.id].review.comment && (
+                                <p className="booking-review-comment">
+                                  {customerReviews.reviewStates[item.id].review.comment}
+                                </p>
+                              )}
                             </div>
-                          ) : null}
+                          )}
+
+                          {item.status === "completed" && customerReviews.reviewStates[item.id]?.status === "none" && (
+                            <button
+                              type="button"
+                              className="booking-secondary-button booking-rate-button"
+                              onClick={() => customerReviews.openReview(item.id)}
+                            >
+                              <Star size={15} /> Rate service
+                            </button>
+                          )}
+
+                          {item.status === "completed" && (
+                            !customerReviews.reviewStates[item.id] ||
+                            customerReviews.reviewStates[item.id].status === "loading"
+                          ) && (
+                            <span className="booking-review-loading" role="status">Checking review...</span>
+                          )}
+
+                          {item.status === "completed" && customerReviews.reviewStates[item.id]?.status === "error" && (
+                            <button
+                              type="button"
+                              className="booking-review-retry"
+                              onClick={() => customerReviews.loadReview(item.id)}
+                            >
+                              Retry review check
+                            </button>
+                          )}
 
                           <Link to={action.to} className={item.status === "cancelled" || item.status === "completed" ? "booking-secondary-button" : "booking-primary-button"}>
                             <ActionIcon size={16} />
@@ -524,6 +562,22 @@ export default function CustomerPage({ type }) {
           )}
         </div>
       </main>
+      {customerReviews.modalBooking && (
+        <CustomerReviewModal
+          booking={customerReviews.modalBooking}
+          userId={user.dbId}
+          review={customerReviews.reviewStates[customerReviews.modalBooking.id]?.review}
+          onClose={customerReviews.closeReview}
+          onConflict={() => {
+            customerReviews.keepReviewOpen(customerReviews.modalBooking.id);
+            customerReviews.loadReview(customerReviews.modalBooking.id);
+          }}
+          onSubmitted={(review) => {
+            customerReviews.markReviewed(String(review.bookingId), review);
+            customerReviews.loadReview(String(review.bookingId));
+          }}
+        />
+      )}
       <Footer compact />
     </div>
   );

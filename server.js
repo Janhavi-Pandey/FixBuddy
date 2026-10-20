@@ -795,3 +795,241 @@ server.listen(PORT, async () => {
   // Test database connection on startup
   await testConnection();
 });
+// Create a review for a completed booking
+// NOTE: This uses mock authentication (client-supplied customerId). This is NOT production-secure.
+// In production, implement proper authentication tokens and validate them in every protected endpoint.
+app.post("/api/reviews", async (req, res) => {
+  try {
+    const { customerId, bookingId, rating, comment } = req.body;
+
+    // Validate required fields
+    if (!customerId || !bookingId || !rating) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        message: "customerId, bookingId, and rating are required",
+      });
+    }
+
+    // Validate rating is an integer between 1 and 5
+    const ratingNum = parseInt(rating, 10);
+    if (isNaN(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+      return res.status(400).json({
+        error: "Invalid rating",
+        message: "Rating must be an integer between 1 and 5",
+      });
+    }
+
+    // Get booking with validation
+    const [bookingRows] = await pool.query(
+      "SELECT id, customer_id, assigned_professional_id, status FROM bookings WHERE id = ?",
+      [bookingId]
+    );
+
+    if (bookingRows.length === 0) {
+      return res.status(404).json({
+        error: "Booking not found",
+        message: "No booking found with the provided ID",
+      });
+    }
+
+    const booking = bookingRows[0];
+
+    // Validate booking is completed
+    if (booking.status !== "completed") {
+      return res.status(400).json({
+        error: "Invalid booking status",
+        message: "Only completed bookings can be reviewed",
+      });
+    }
+
+    // Validate booking has an assigned professional
+    if (!booking.assigned_professional_id) {
+      return res.status(400).json({
+        error: "Invalid booking",
+        message: "Cannot review a booking without an assigned professional",
+      });
+    }
+
+    // Validate customer owns the booking
+    if (booking.customer_id !== parseInt(customerId)) {
+      return res.status(403).json({
+        error: "Forbidden",
+        message: "This booking does not belong to the specified customer",
+      });
+    }
+
+    // Insert review (UNIQUE constraint handles duplicate)
+    const [result] = await pool.query(
+      "INSERT INTO reviews (booking_id, customer_id, professional_id, rating, comment) VALUES (?, ?, ?, ?, ?)",
+      [bookingId, customerId, booking.assigned_professional_id, ratingNum, comment || null]
+    );
+
+    // Fetch the created review with customer and professional names
+    const [reviewRows] = await pool.query(
+      `SELECT
+        r.id,
+        r.booking_id AS bookingId,
+        r.customer_id AS customerId,
+        u.name AS customerName,
+        r.professional_id AS professionalId,
+        u2.name AS professionalName,
+        r.rating,
+        r.comment,
+        r.created_at AS createdAt
+       FROM reviews r
+       JOIN users u ON r.customer_id = u.id
+       JOIN professional_profiles pp ON r.professional_id = pp.id
+       JOIN users u2 ON pp.user_id = u2.id
+       WHERE r.id = ?`,
+      [result.insertId]
+    );
+
+    const review = reviewRows[0];
+
+    res.status(201).json(review);
+  } catch (error) {
+    console.error("[API] Error creating review:", error.message);
+
+    // Handle duplicate key error (UNIQUE constraint on booking_id)
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        error: "Duplicate review",
+        message: "A review already exists for this booking",
+      });
+    }
+
+    res.status(500).json({
+      error: "Failed to create review",
+      message: "An error occurred while creating the review",
+    });
+  }
+});
+
+// Get review for a specific booking
+app.get("/api/reviews/booking/:bookingId", async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const { customerId } = req.query;
+
+    // Get review with customer and professional names
+    const [rows] = await pool.query(
+      `SELECT
+        r.id,
+        r.booking_id AS bookingId,
+        r.customer_id AS customerId,
+        u.name AS customerName,
+        r.professional_id AS professionalId,
+        u2.name AS professionalName,
+        r.rating,
+        r.comment,
+        r.created_at AS createdAt
+       FROM reviews r
+       JOIN users u ON r.customer_id = u.id
+       JOIN professional_profiles pp ON r.professional_id = pp.id
+       JOIN users u2 ON pp.user_id = u2.id
+       WHERE r.booking_id = ?`,
+      [bookingId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        error: "Review not found",
+        message: "No review found for this booking",
+      });
+    }
+
+    const review = rows[0];
+
+    // Optional: Validate customer ownership if customerId provided
+    if (customerId && review.customerId !== parseInt(customerId)) {
+      return res.status(403).json({
+        error: "Forbidden",
+        message: "This review does not belong to the specified customer",
+      });
+    }
+
+    res.json(review);
+  } catch (error) {
+    console.error("[API] Error fetching review:", error.message);
+    res.status(500).json({
+      error: "Failed to fetch review",
+      message: "An error occurred while fetching the review",
+    });
+  }
+});
+
+// Get rating summary for a professional
+app.get("/api/professionals/:professionalProfileId/rating-summary", async (req, res) => {
+  try {
+    const { professionalProfileId } = req.params;
+
+    // Validate professional profile exists
+    const [profRows] = await pool.query(
+      `SELECT pp.id, u.name AS professionalName
+       FROM professional_profiles pp
+       JOIN users u ON pp.user_id = u.id
+       WHERE pp.id = ?`,
+      [professionalProfileId]
+    );
+
+    if (profRows.length === 0) {
+      return res.status(404).json({
+        error: "Professional not found",
+        message: "No professional profile found with the provided ID",
+      });
+    }
+
+    const professional = profRows[0];
+
+    // Calculate average rating and total reviews
+    const [ratingRows] = await pool.query(
+      `SELECT
+        AVG(r.rating) AS averageRating,
+        COUNT(r.id) AS totalReviews
+       FROM reviews r
+       WHERE r.professional_id = ?`,
+      [professionalProfileId]
+    );
+
+    const ratingData = ratingRows[0];
+    const averageRating = ratingData.averageRating ? parseFloat(parseFloat(ratingData.averageRating).toFixed(1)) : null;
+    const totalReviews = ratingData.totalReviews || 0;
+
+    // Get rating distribution
+    const [distributionRows] = await pool.query(
+      `SELECT rating, COUNT(*) AS count
+       FROM reviews
+       WHERE professional_id = ?
+       GROUP BY rating
+       ORDER BY rating DESC`,
+      [professionalProfileId]
+    );
+
+    // Build distribution object with all 5 ratings
+    const ratingDistribution = {
+      5: 0,
+      4: 0,
+      3: 0,
+      2: 0,
+      1: 0,
+    };
+
+    distributionRows.forEach((row) => {
+      ratingDistribution[row.rating] = row.count;
+    });
+
+    res.json({
+      professionalId: parseInt(professionalProfileId),
+      professionalName: professional.professionalName,
+      averageRating,
+      totalReviews,
+      ratingDistribution,
+    });
+  } catch (error) {
+    console.error("[API] Error fetching rating summary:", error.message);
+    res.status(500).json({
+      error: "Failed to fetch rating summary",
+      message: "An error occurred while fetching the rating summary",
+    });
+  }
+});
