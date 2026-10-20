@@ -780,21 +780,6 @@ app.put("/api/bookings/:id/status", async (req, res) => {
   }
 });
 
-// Create HTTP server from Express app
-const server = http.createServer(app);
-
-// Attach Socket.IO to the HTTP server
-const io = setupSocketServer(server);
-
-// Start the server
-server.listen(PORT, async () => {
-  console.log(`> FixBuddy Backend server running at http://localhost:${PORT}`);
-  console.log(`> API available at http://localhost:${PORT}/api/health`);
-  console.log(`> Socket.IO server running on same port`);
-
-  // Test database connection on startup
-  await testConnection();
-});
 // Create a review for a completed booking
 // NOTE: This uses mock authentication (client-supplied customerId). This is NOT production-secure.
 // In production, implement proper authentication tokens and validate them in every protected endpoint.
@@ -1032,4 +1017,229 @@ app.get("/api/professionals/:professionalProfileId/rating-summary", async (req, 
       message: "An error occurred while fetching the rating summary",
     });
   }
+});
+
+// The status API updates updated_at on every transition, and completed is terminal, so the
+// updated_at value on completed bookings records the completion transition date.
+function isValidDateParameter(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const parsedDate = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+}
+
+function isValidProfessionalProfileId(value) {
+  return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+}
+
+app.get("/api/professionals/:professionalProfileId/earnings", async (req, res) => {
+  try {
+    const { professionalProfileId } = req.params;
+    const { startDate, endDate } = req.query;
+
+    if (!isValidProfessionalProfileId(professionalProfileId)) {
+      return res.status(400).json({
+        error: "Invalid professional profile ID",
+        message: "professionalProfileId must be a positive integer",
+      });
+    }
+
+    if ((startDate && !isValidDateParameter(startDate)) || (endDate && !isValidDateParameter(endDate))) {
+      return res.status(400).json({
+        error: "Invalid date",
+        message: "startDate and endDate must be valid dates in YYYY-MM-DD format",
+      });
+    }
+
+    if (startDate && endDate && startDate > endDate) {
+      return res.status(400).json({
+        error: "Invalid date range",
+        message: "startDate must be on or before endDate",
+      });
+    }
+
+    const [professionalRows] = await pool.query(
+      "SELECT id FROM professional_profiles WHERE id = ?",
+      [professionalProfileId]
+    );
+
+    if (professionalRows.length === 0) {
+      return res.status(404).json({
+        error: "Professional not found",
+        message: "No professional profile found with the provided ID",
+      });
+    }
+
+    const dateConditions = [];
+    const queryParams = [professionalProfileId];
+    if (startDate) {
+      dateConditions.push("b.updated_at >= ?");
+      queryParams.push(startDate);
+    }
+    if (endDate) {
+      dateConditions.push("b.updated_at < DATE_ADD(?, INTERVAL 1 DAY)");
+      queryParams.push(endDate);
+    }
+
+    const [earningsRows] = await pool.query(
+      `SELECT COALESCE(SUM(b.agreed_total_price), 0) AS totalEarnings,
+              COUNT(*) AS completedJobs
+       FROM bookings b
+       WHERE b.assigned_professional_id = ? AND b.status = 'completed'
+       ${dateConditions.map((condition) => `AND ${condition}`).join("\n       ")}`,
+      queryParams
+    );
+
+    res.json({
+      professionalId: Number(professionalProfileId),
+      totalEarnings: Number(earningsRows[0].totalEarnings),
+      completedJobs: Number(earningsRows[0].completedJobs),
+      commissionRate: 0,
+      currency: "INR",
+    });
+  } catch (error) {
+    console.error("[API] Error fetching professional earnings:", error.message);
+    res.status(500).json({
+      error: "Failed to fetch earnings",
+      message: "An error occurred while retrieving earnings data",
+    });
+  }
+});
+
+app.get("/api/professionals/:professionalProfileId/earnings/history", async (req, res) => {
+  try {
+    const { professionalProfileId } = req.params;
+    const { page: pageParam = "1", limit: limitParam = "10", startDate, endDate } = req.query;
+
+    if (!isValidProfessionalProfileId(professionalProfileId)) {
+      return res.status(400).json({
+        error: "Invalid professional profile ID",
+        message: "professionalProfileId must be a positive integer",
+      });
+    }
+
+    if (!/^\d+$/.test(pageParam) || !/^\d+$/.test(limitParam)) {
+      return res.status(400).json({
+        error: "Invalid pagination",
+        message: "page and limit must be positive integers",
+      });
+    }
+
+    const page = Number(pageParam);
+    const limit = Number(limitParam);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({
+        error: "Invalid pagination",
+        message: "page must be a positive integer and limit must be between 1 and 100",
+      });
+    }
+
+    if ((startDate && !isValidDateParameter(startDate)) || (endDate && !isValidDateParameter(endDate))) {
+      return res.status(400).json({
+        error: "Invalid date",
+        message: "startDate and endDate must be valid dates in YYYY-MM-DD format",
+      });
+    }
+
+    if (startDate && endDate && startDate > endDate) {
+      return res.status(400).json({
+        error: "Invalid date range",
+        message: "startDate must be on or before endDate",
+      });
+    }
+
+    const [professionalRows] = await pool.query(
+      "SELECT id FROM professional_profiles WHERE id = ?",
+      [professionalProfileId]
+    );
+
+    if (professionalRows.length === 0) {
+      return res.status(404).json({
+        error: "Professional not found",
+        message: "No professional profile found with the provided ID",
+      });
+    }
+
+    const offset = (page - 1) * limit;
+    if (!Number.isSafeInteger(offset)) {
+      return res.status(400).json({
+        error: "Invalid pagination",
+        message: "The requested page is too large",
+      });
+    }
+
+    const dateConditions = [];
+    const queryParams = [professionalProfileId];
+    if (startDate) {
+      dateConditions.push("b.updated_at >= ?");
+      queryParams.push(startDate);
+    }
+    if (endDate) {
+      dateConditions.push("b.updated_at < DATE_ADD(?, INTERVAL 1 DAY)");
+      queryParams.push(endDate);
+    }
+
+    const whereConditions = `b.assigned_professional_id = ? AND b.status = 'completed'
+       ${dateConditions.map((condition) => `AND ${condition}`).join("\n       ")}`;
+
+    const [countRows] = await pool.query(
+      `SELECT COUNT(*) AS total
+       FROM bookings b
+       WHERE b.assigned_professional_id = ? AND b.status = 'completed'
+       ${dateConditions.map((condition) => `AND ${condition}`).join("\n       ")}`,
+      queryParams
+    );
+
+    const [bookingRows] = await pool.query(
+      `SELECT b.id, s.name AS serviceName, b.agreed_total_price AS agreedServicePrice,
+              DATE_FORMAT(b.updated_at, '%Y-%m-%d') AS completionDate, b.status
+       FROM bookings b
+       JOIN services s ON s.id = b.service_id
+       WHERE ${whereConditions}
+       ORDER BY b.updated_at DESC, b.id DESC
+       LIMIT ? OFFSET ?`,
+      [...queryParams, limit, offset]
+    );
+
+    const total = Number(countRows[0].total);
+    res.json({
+      professionalId: Number(professionalProfileId),
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      bookings: bookingRows.map((row) => ({
+        bookingId: row.id,
+        serviceName: row.serviceName,
+        agreedServicePrice: Number(row.agreedServicePrice),
+        amountEarned: Number(row.agreedServicePrice),
+        completionDate: row.completionDate,
+        status: row.status,
+      })),
+    });
+  } catch (error) {
+    console.error("[API] Error fetching professional earnings history:", error.message);
+    res.status(500).json({
+      error: "Failed to fetch earnings history",
+      message: "An error occurred while retrieving earnings history",
+    });
+  }
+});
+
+// Create HTTP server from Express app
+const server = http.createServer(app);
+
+// Attach Socket.IO to the HTTP server
+const io = setupSocketServer(server);
+
+// Start the server
+server.listen(PORT, async () => {
+  console.log(`> FixBuddy Backend server running at http://localhost:${PORT}`);
+  console.log(`> API available at http://localhost:${PORT}/api/health`);
+  console.log(`> Socket.IO server running on same port`);
+
+  // Test database connection on startup
+  await testConnection();
 });

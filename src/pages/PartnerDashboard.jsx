@@ -76,6 +76,9 @@ export default function PartnerDashboard() {
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState(null);
+  const [earnings, setEarnings] = useState(null);
+  const [earningsLoading, setEarningsLoading] = useState(true);
+  const [earningsError, setEarningsError] = useState(null);
 
   // Hardcoded leads for new Socket.IO requests (not yet persisted)
   const [leads, setLeads] = useState([]);
@@ -136,10 +139,45 @@ export default function PartnerDashboard() {
     }
   }, [user?.professionalProfileId]);
 
+  const fetchEarnings = useCallback(async () => {
+    if (!user?.professionalProfileId) {
+      setEarnings(null);
+      setEarningsLoading(false);
+      return;
+    }
+
+    setEarningsLoading(true);
+    setEarningsError(null);
+
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const baseUrl = `/api/professionals/${user.professionalProfileId}/earnings`;
+      const [response, todayResponse] = await Promise.all([
+        fetch(baseUrl),
+        fetch(`${baseUrl}?startDate=${today}&endDate=${today}`),
+      ]);
+      const [data, todayData] = await Promise.all([response.json(), todayResponse.json()]);
+      if (!response.ok || !todayResponse.ok) {
+        throw new Error(data.message || todayData.message || "Failed to fetch earnings");
+      }
+
+      setEarnings({ ...data, todayEarnings: todayData.totalEarnings });
+    } catch (err) {
+      console.error("[PartnerDashboard] Error fetching earnings:", err);
+      setEarningsError("Failed to load earnings. Please try again.");
+    } finally {
+      setEarningsLoading(false);
+    }
+  }, [user?.professionalProfileId]);
+
   // Fetch on mount and when professionalProfileId becomes available
   useEffect(() => {
     fetchBookings();
   }, [fetchBookings]);
+
+  useEffect(() => {
+    fetchEarnings();
+  }, [fetchEarnings]);
 
   function showToast(msg) {
     setToastMessage(msg);
@@ -551,8 +589,8 @@ export default function PartnerDashboard() {
         throw new Error(errorData.message || "Failed to complete job");
       }
 
-      // Refresh bookings from database
-      await fetchBookings();
+      // Refresh bookings and earnings from the database
+      await Promise.all([fetchBookings(), fetchEarnings()]);
 
       showToast("Job completed successfully!");
     } catch (err) {
@@ -641,12 +679,10 @@ export default function PartnerDashboard() {
     day: "numeric",
     month: "long",
   }).format(new Date());
-  const todayEarnings = completedJobs
-    .filter((job) => job.date === "Today")
-    .reduce((total, job) => total + job.amount, 0);
+  const todayEarnings = earnings?.todayEarnings ?? 0;
   const todayJobs = activeJobs.filter((job) => job.date === "Today").length +
     completedJobs.filter((job) => job.date === "Today").length;
-  const monthlyEarnings = user?.earnings || 48500;
+  const totalEarnings = earnings?.totalEarnings ?? 0;
   const averageRating = user?.rating || 4.9;
   const completionRate = 98.5;
   const requestCount = leads.length;
@@ -990,8 +1026,8 @@ export default function PartnerDashboard() {
                 <article className="partner-metric-card">
                   <span className="partner-metric-icon orange"><IndianRupee size={19} /></span>
                   <span className="partner-metric-label">Earned today</span>
-                  <strong>₹{todayEarnings.toLocaleString("en-IN")}</strong>
-                  <small><TrendingUp size={13} /> ₹{monthlyEarnings.toLocaleString("en-IN")} this month</small>
+                  <strong>{earningsLoading ? "Loading..." : earningsError ? "Unavailable" : `₹${todayEarnings.toLocaleString("en-IN")}`}</strong>
+                  <small><TrendingUp size={13} /> {earningsLoading ? "Loading earnings..." : earningsError ? "Earnings unavailable" : `₹${totalEarnings.toLocaleString("en-IN")} total earnings`}</small>
                 </article>
                 <article className="partner-metric-card">
                   <span className="partner-metric-icon teal"><Briefcase size={19} /></span>
@@ -1109,23 +1145,15 @@ export default function PartnerDashboard() {
                   <div className="partner-panel-heading">
                     <div>
                       <span className="partner-overview-kicker">Income overview</span>
-                      <h2>Earnings this month</h2>
+                      <h2>Total earnings</h2>
                     </div>
                     <button type="button" className="partner-small-link" onClick={() => selectSection("earnings")}>
                       Details <ArrowRight size={13} />
                     </button>
                   </div>
                   <div className="partner-earnings-total">
-                    <strong>₹{monthlyEarnings.toLocaleString("en-IN")}</strong>
-                    <span><ArrowUpRight size={14} /> 18% vs last month</span>
-                  </div>
-                  <div className="partner-earnings-chart" role="img" aria-label="Monthly earnings trend for the last six months">
-                    {[42, 58, 50, 73, 65, 90].map((value, index) => (
-                      <div className="partner-chart-column" key={index}>
-                        <span style={{ height: `${value}%` }} />
-                        <small>{["May", "Jun", "Jul", "Aug", "Sep", "Oct"][index]}</small>
-                      </div>
-                    ))}
+                    <strong>{earningsLoading ? "Loading..." : earningsError ? "Unavailable" : `₹${totalEarnings.toLocaleString("en-IN")}`}</strong>
+                    {earningsError && <span role="alert">{earningsError}</span>}
                   </div>
                 </section>
                 </div>
@@ -1159,7 +1187,7 @@ export default function PartnerDashboard() {
                   <div className="partner-performance-row">
                     <span className="partner-performance-icon orange"><Briefcase size={17} /></span>
                     <div>
-                      <strong>{user.completedJobs || completedJobs.length}</strong>
+                      <strong>{earningsLoading ? "…" : earnings?.completedJobs ?? 0}</strong>
                       <small>Jobs completed</small>
                     </div>
                   </div>
@@ -1261,26 +1289,18 @@ export default function PartnerDashboard() {
               <div className="partner-panel-heading">
                 <div>
                   <span className="partner-overview-kicker">Income overview</span>
-                  <h2>Your earnings</h2>
+                  <h2>Total earnings</h2>
                 </div>
-                <span className="partner-panel-count subtle">This month</span>
+                <span className="partner-panel-count subtle">Completed services</span>
               </div>
               <div className="partner-earnings-total large">
-                <strong>₹{monthlyEarnings.toLocaleString("en-IN")}</strong>
-                <span><ArrowUpRight size={14} /> 18% vs last month</span>
-              </div>
-              <div className="partner-earnings-chart large" role="img" aria-label="Monthly earnings trend for the last six months">
-                {[42, 58, 50, 73, 65, 90].map((value, index) => (
-                  <div className="partner-chart-column" key={index}>
-                    <span style={{ height: `${value}%` }} />
-                    <small>{["May", "Jun", "Jul", "Aug", "Sep", "Oct"][index]}</small>
-                  </div>
-                ))}
+                <strong>{earningsLoading ? "Loading..." : earningsError ? "Unavailable" : `₹${totalEarnings.toLocaleString("en-IN")}`}</strong>
+                {earningsError && <span role="alert">{earningsError}</span>}
               </div>
               <div className="partner-earnings-breakdown">
-                <div><span>Earned today</span><strong>₹{todayEarnings.toLocaleString("en-IN")}</strong></div>
-                <div><span>Completed jobs</span><strong>{user.completedJobs || completedJobs.length}</strong></div>
-                <div><span>Average job value</span><strong>₹{completedJobs.length ? Math.round(completedJobs.reduce((total, job) => total + job.amount, 0) / completedJobs.length).toLocaleString("en-IN") : 0}</strong></div>
+                <div><span>Earned today</span><strong>{earningsLoading ? "…" : earningsError ? "Unavailable" : `₹${todayEarnings.toLocaleString("en-IN")}`}</strong></div>
+                <div><span>Completed jobs</span><strong>{earningsLoading ? "…" : earningsError ? "—" : earnings?.completedJobs ?? 0}</strong></div>
+                <div><span>Average job value</span><strong>{earningsError ? "—" : `₹${earnings?.completedJobs ? Math.round(totalEarnings / earnings.completedJobs).toLocaleString("en-IN") : 0}`}</strong></div>
               </div>
             </section>
           )}
