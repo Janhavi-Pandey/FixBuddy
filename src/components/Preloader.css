@@ -1,0 +1,120 @@
+
+
+
+
+.fb-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: #0B1020;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.fb-preloader--hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.fb-loader-stage {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fb-orbit-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: fb-orbit-spin 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.fb-orbit-track {
+  fill: none;
+  stroke: rgba(0, 210, 255, 0.12);
+  stroke-width: 3;
+}
+
+.fb-shooting-star {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 140 300;
+  filter: drop-shadow(0 0 8px #00D2FF);
+}
+
+/* Quick spinner twist that snaps upright */
+.fb-logo-spinner {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  animation: fb-logo-spin-snap 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 4px 16px rgba(0, 210, 255, 0.25));
+}
+
+.fb-brand-copy {
+  text-align: center;
+  animation: fb-text-rise 0.65s ease-out 0.55s both;
+}
+
+.fb-brand-title {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.fb-brand-title span {
+  color: #FF6B35;
+}
+
+.fb-brand-tagline {
+  margin: 6px 0 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #94A3B8;
+  letter-spacing: 0.03em;
+}
+
+@keyframes fb-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fb-logo-spin-snap {
+  0% {
+    transform: scale(0.4) rotate(-540deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06) rotate(12deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes fb-text-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

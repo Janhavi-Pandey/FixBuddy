@@ -11,7 +11,7 @@ import CustomerPage from "./pages/CustomerPage.jsx";
 import CustomerNotificationListener from "./components/CustomerNotificationListener.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
-
+import Preloader from "./components/Preloader.jsx";
 function CustomerRoute({ children }) {
   const { user } = useAuth();
 
@@ -28,6 +28,8 @@ function CustomerRoute({ children }) {
 
 export default function App() {
   return (
+    <>
+    <Preloader />
     <AuthProvider>
       <ScrollToTop />
       <CustomerNotificationListener />
@@ -46,5 +48,6 @@ export default function App() {
         <Route path="/tracking/:bookingId" element={<CustomerRoute><CustomerPage type="tracking" /></CustomerRoute>} />
       </Routes>
     </AuthProvider>
+    </>
   );
 }
