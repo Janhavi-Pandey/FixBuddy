@@ -21,33 +21,43 @@ FixBuddy simplifies the process of finding and booking household services throug
 ## ✨ Features & Scope 🚀
 
 ### 🟢 Currently Available
-* **🔍 Dynamic Service Discovery:** Instant search and category filtering for household services.
-* **📋 Context-Aware Booking Engine:** Multi-step booking pipeline capturing location, scheduling, and job specifics.
-* **📱 Responsive Component Architecture:** Native-like layouts optimized across mobile, tablet, and desktop displays.
-* **💡 Integrated Knowledge Sections:** Interactive breakdown of service process ("How It Works") and active promotional features.
+* **🔍 Dynamic Service Discovery:** Instant search, category filtering, and API-backed service catalog (`GET /api/services`).
+* **📋 Context-Aware Booking Engine:** Multi-step booking pipeline capturing location, scheduling, promo codes, and job specifics.
+* **🔐 Role-Based Mock Auth & Dashboards:** Customer and Service Partner login/signup flows with dedicated dashboards (`/dashboard`, `/partner-dashboard`).
+* **⚡ Real-Time Dispatch & Notifications:** Socket.IO-powered live job requests, partner accept/decline actions, and real-time booking status updates.
+* **⭐ Customer Reviews & Partner Analytics:** Post-completion ratings/reviews, professional rating summaries, and partner earnings history.
+* **🗄️ MySQL Persistence & Procedural SQL:** Relational schema (`database/schema.sql`), seeded catalog/partners, plus stored procedures, functions, and triggers (`database/procedural_sql.sql`).
+* **📱 Responsive UI & Preloader:** Native-like dark UI layouts across mobile, tablet, and desktop with an initial app preloader.
 
 ### 🟡 Planned Ecosystem Roadmap
-* **🔐 Identity Management:** Role-based Auth (Customer vs. Partner) with JWT/OAuth integration.
-* **📍 Real-Time Job Tracking:** Live status lifecycle updates from request acceptance to job completion.
-* **💼 Service Partner Portal:** Dedicated dashboard for schedule management, incoming request dispatch, and analytics.
-* **⭐ Trust & Safety Metrics:** Two-way review scoring, verified badge verification, and dispute resolution channels.
+* **🔑 Production Identity & Security:** Real password hashing, JWT/OAuth authentication, and server-side session verification.
+* **💳 Online Payments:** Integrated checkout, invoicing, and automated partner payouts.
+* **🗺️ Live GPS Map Tracking:** Real-time partner geolocation map updates on the customer tracking view.
+* **🛡️ Verification & Dispute Resolution:** Document verification workflows and customer support dispute channels.
 
 ---
 
 ## 🏗️ System Architecture & Data Flow 🔄
 
 ```text
-[ Client Browser ]
+[ Client Browser (React + Vite) ]
          │
-         ├──► Router (React Router v6)
-         │        ├──► Public Routes  (/, /services)
-         │        └──► Booking Engine (/book, /book/:serviceId)
+         ├──► Router (React Router DOM v7)
+         │        ├──► Public Routes     (/, /services, /login, /signup)
+         │        ├──► Booking Engine    (/book, /book/:serviceId)
+         │        ├──► Customer Portal   (/dashboard, /history, /notifications, /profile, /tracking/:bookingId)
+         │        └──► Partner Portal    (/partner-dashboard)
          │
-         ├──► Component Layer (UI Render & Lucide Icons)
+         ├──► State & Real-Time Client
+         │        ├── AuthContext (src/context/AuthContext.jsx)
+         │        └── Socket.IO Client (src/services/socket.js)
          │
-         └──► State & Data Layer
-                  ├── Local Storage (Draft Bookings & Cache)
-                  └── Data Drivers (data/services.js Mock API Engine)
+         └──► Vite Dev Proxy (/api/* ──► http://localhost:4000)
+                  │
+                  └──► Express 5 + Socket.IO Backend (server.js)
+                           ├──► REST API (/api/*)
+                           ├──► Socket Handler (src/server/socketHandler.js)
+                           └──► MySQL 8 Pool (src/server/db.js ──► fixbuddy DB)
 ```
 
 ---
@@ -56,40 +66,48 @@ FixBuddy simplifies the process of finding and booking household services throug
 
 | Domain | Technology | Usage |
 | :--- | :--- | :--- |
-| **Frontend Framework ⚛️** | React (v18+) | Component UI development |
-| **Build Tooling ⚡** | Vite | Ultra-fast HMR and bundle compilation |
-| **Routing 🗺️** | React Router DOM | Client-side page navigation |
+| **Frontend Framework ⚛️** | React (v19) | Component UI development |
+| **Build Tooling ⚡** | Vite (v8) | Ultra-fast HMR, `/api` dev proxy, and bundle compilation |
+| **Routing 🗺️** | React Router DOM (v7) | Client-side page navigation & route guards |
 | **UI Icons 🎨** | Lucide React | Lightweight vector icons |
 | **Styling 🎯** | Modern Modular CSS | Responsive layout & design tokens (`index.css`) |
+| **Backend API 🖥️** | Express (v5) | REST API endpoints (`server.js`) |
+| **Real-Time Engine ⚡** | Socket.IO (v4) | Bidirectional live job requests & booking status updates |
+| **Database 🗄️** | MySQL 8 (`mysql2`) | Connection pooling, relational schema, and procedural SQL |
+| **Linting 🧹** | Oxlint | Fast static code checks |
 
 ---
-
-
 
 ## 👥 User Roles & Capabilities 🎭
 
 ### 🧑‍💻 Customer Persona
 * 🔎 Search, filter, and schedule home services on demand.
-* 📍 Submit detailed issue descriptions, dynamic locations, and preferred dates.
-* 📜 Access booking history and evaluate partner performance via reviews.
+* 📍 Submit service address, city, notes, promo codes, and preferred time slots.
+* 📡 Receive real-time booking acceptance/decline notifications and track job status (`/tracking/:bookingId`).
+* 📜 View booking history and submit star ratings and reviews for completed jobs.
 
 ### 👷 Service Partner Persona
-* 🛡️ Professional onboarding & service category verification.
-* 📅 Manage availability calendars and geographical service boundaries.
-* 📲 Accept/Reject job dispatches and broadcast real-time status updates (En Route 🚗, In Progress ⚙️, Completed ✅).
+* 🛡️ Access seeded partner profiles mapped by service category and city (`database/PROFESSIONAL_MAPPING.md`).
+* 📲 Receive incoming real-time job requests and accept or decline dispatches.
+* 🔄 Update booking status lifecycle (`pending` → `accepted` → `in_progress` → `completed`).
+* 💰 Track total/today earnings, completed job history, and customer rating summaries.
 
 ---
 
-## 📊 Planned Services Catalog 🛠️
+## 📊 Active Services Catalog 🛠️
 
-| Category 🏷️ | Scope & Capabilities 💡 | Status 🚦 |
-| :--- | :--- | :--- |
-| **🚰 Plumbing** | Pipe repairs, leak detection, fixture installations, and drain unblocking | 🟡 In Development |
-| **⚡ Electrical Work** | Wiring checks, circuit breaker fixes, appliance setup, and lighting | 🟡 In Development |
-| **🧹 Cleaning** | Deep home cleaning, carpet washing, and move-in/move-out packages | 🟡 In Development |
-| **🧺 Appliance Repair** | Fixing washing machines, refrigerators, microwaves, and AC units | 🟡 In Development |
-| **💻 IT Support** | Home network setup, Wi-Fi troubleshooting, and PC/device setup | 🟡 In Development |
-| **🔨 General Maintenance** | Carpentry, wall painting, drywall repair, and general handyman tasks | 🟡 In Development |
+Seeded in `database/seed_services.sql` and mirrored in `src/data/services.js`:
+
+| Category 🏷️ | Scope & Capabilities 💡 | Starting Price 💵 | Status 🚦 |
+| :--- | :--- | :--- | :--- |
+| **🚰 Plumbing** | Leakage, pipe fitting, drain cleaning & more | ₹299 | 🟢 Active |
+| **⚡ Electrical** | Wiring, fans, switches & more | ₹199 | 🟢 Active |
+| **🧹 Cleaning** | Home, kitchen, sofa, bathroom & more | ₹349 | 🟢 Active |
+| **❄️ AC Repair** | Installation, service, gas refilling & more | ₹399 | 🟢 Active |
+| **🧺 Appliance Repair** | Washing machine, fridge, microwave & more | ₹299 | 🟢 Active |
+| **🎨 Painting** | Wall painting, texture, wallpaper & more | ₹649 | 🟢 Active |
+| **🔨 Carpentry** | Furniture repair, fitting, polishing & more | ₹249 | 🟢 Active |
+| **🪲 Pest Control** | Cockroach, termite, mosquito & more | ₹449 | 🟢 Active |
 
 ---
 
@@ -97,33 +115,42 @@ FixBuddy simplifies the process of finding and booking household services throug
 
 ```text
 fixbuddy/
-├── 📁 public/                 # Static assets, branding logos, and favicon elements
-│   ├── 🖼️ FixBuddy-logo.png
-│   ├── 🖼️ home-img.png
-│   ├── 🖼️ promo-boy.png
-│   ├── 🏷️ favicon.svg
-│   └── 🎨 icons.svg
+├── 📁 database/               # MySQL schema, seed scripts, and procedural SQL
+│   ├── 📄 schema.sql          # Core tables (users, services, bookings, reviews, notifications)
+│   ├── 📄 seed_services.sql   # Active service catalog seed
+│   ├── 📄 seed_partners.sql   # Mock partner accounts & professional profiles
+│   ├── 📄 procedural_sql.sql  # Stored procedures, rating function, and review trigger
+│   └── 📄 PROFESSIONAL_MAPPING.md
+├── 📁 public/                 # Static assets, service images, logo, and favicon
 ├── 📁 src/
-│   ├── 🧩 components/         # Modular, reusable interface sections + co-located CSS
-│   │   ├── 🔝 TopBar.jsx / .css
-│   │   ├── 🦸 Hero.jsx / .css
-│   │   ├── 🔲 ServicesGrid.jsx / .css
-│   │   ├── ❓ HowItWorks.jsx / .css
-│   │   ├── 📊 StatsBar.jsx / .css
-│   │   ├── 🎁 PromoBanner.jsx / .css
-│   │   └── 🦶 Footer.jsx / .css
-│   ├── 💾 data/               # Local mock database and application constants
-│   │   └── 📄 services.js
-│   ├── 📄 pages/              # View-level route components
-│   │   ├── 🏠 Home.jsx
-│   │   ├── 🛠️ Services.jsx / .css
-│   │   └── 📅 Booking.jsx / .css
-│   ├── ⚛️ App.jsx             # Top-level route switch & context configuration
+│   ├── 🧩 components/         # Reusable sections & widgets + co-located CSS
+│   │   ├── CustomerNotificationListener.jsx / .css
+│   │   ├── CustomerReview.jsx
+│   │   ├── Footer.jsx / .css
+│   │   ├── Hero.jsx / .css
+│   │   ├── HowItWorks.jsx / .css
+│   │   ├── Preloader.jsx / .css
+│   │   ├── PromoBanner.jsx / .css
+│   │   ├── ServicesGrid.jsx / .css
+│   │   ├── StatsBar.jsx / .css
+│   │   ├── ScrollToTop.jsx
+│   │   └── TopBar.jsx / .css
+│   ├── 🔐 context/            # AuthContext.jsx (mock auth & DB user sync)
+│   ├── 💾 data/               # Frontend catalog constants & mock fallback data
+│   ├── 🪝 hooks/              # Custom hooks (useCustomerReviews.js)
+│   ├── 📄 pages/              # Route views (Home, Services, Booking, Login, Signup, Dashboards)
+│   ├── 🖥️ server/             # MySQL pool (db.js) & Socket.IO handler (socketHandler.js)
+│   ├── 🔌 services/           # Frontend Socket.IO client (socket.js)
+│   ├── 🛠️ utils/              # Client helpers (bookingStorage.js)
+│   ├── ⚛️ App.jsx             # Top-level route switch & protected customer routes
 │   ├── 🎨 index.css           # Global variables, typography, and utility rules
 │   └── 🚀 main.jsx            # Application entry point DOM mount
+├── 📄 server.js               # Express API & HTTP/Socket.IO server entrypoint
+├── 📄 .env.example            # Environment variable template
+├── 📄 CONTRIBUTING.md         # Git workflow, branching, and PR guidelines
 ├── 🌐 index.html              # HTML entry frame
-├── 📦 package.json            # Project dependencies and script declarations
-└── ⚙️ vite.config.js          # Vite engine configuration settings
+├── 📦 package.json            # Dependencies and npm scripts
+└── ⚙️ vite.config.js          # Vite config & /api proxy to localhost:4000
 ```
 
 ---
@@ -215,3 +242,43 @@ Authentication is a mock implementation, not secure account authentication. The 
 | `npm run build` | Compiles the frontend bundle into `dist/` |
 | `npm run lint` | Runs Oxlint (`oxlint`) |
 | `npm run preview` | Serves the built frontend locally |
+
+---
+
+## 🔌 Backend API & Real-Time Events ⚡
+
+### REST Endpoints (`server.js`)
+
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Backend service health check |
+| `GET` | `/api/services` | List all active services from MySQL |
+| `POST` | `/api/users/ensure` | Bridge mock auth users/partners to database records |
+| `GET` | `/api/professionals/:mockId` | Resolve a mock professional ID to its database profile |
+| `POST` | `/api/bookings` | Create a new booking |
+| `GET` | `/api/bookings` | Fetch bookings by `customerId`, `professionalProfileId`, or `status` |
+| `POST` | `/api/bookings/:id/decline` | Record a partner decline attempt without cancelling the booking |
+| `PUT` | `/api/bookings/:id/status` | Transition booking status (`accepted`, `in_progress`, `completed`, `cancelled`) |
+| `POST` | `/api/reviews` | Submit a customer rating & comment for a completed booking |
+| `GET` | `/api/reviews/booking/:bookingId` | Fetch the review for a booking |
+| `GET` | `/api/professionals/:professionalProfileId/rating-summary` | Get average rating, review count, and star distribution |
+| `GET` | `/api/professionals/:professionalProfileId/earnings` | Get total earnings and completed job count (supports `startDate`, `endDate`) |
+| `GET` | `/api/professionals/:professionalProfileId/earnings/history` | Get paginated completed job earnings history |
+
+### Socket.IO Events (`src/server/socketHandler.js`)
+
+- **Client → Server:** `join_provider`, `join_customer`, `send_job_request`, `provider_response`, `cancel_job_request`
+- **Server → Client:** `provider_joined`, `existing_pending_requests`, `job_request_sent`, `new_job_request`, `booking_status_updated`, `booking_status_changed`, `response_acknowledged`, `job_request_cancelled`
+
+### Procedural SQL (`database/procedural_sql.sql`)
+
+Includes optional MySQL stored routines and validation triggers:
+- `sp_create_booking` & `sp_update_booking_status` (stored procedures)
+- `fn_get_average_rating` (stored function)
+- `trg_validate_review` (trigger ensuring ratings are `1–5` and only allowed on `completed` bookings)
+
+---
+
+## 🤝 Contributing
+
+Please follow the branch, commit, and pull request workflow documented in [CONTRIBUTING.md](CONTRIBUTING.md).
