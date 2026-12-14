@@ -8,15 +8,6 @@
 FixBuddy addresses the modern urban challenge of finding reliable, vetted service professionals for household maintenance. 🧰 Built with standard performance-first React design patterns, the platform bridges the gap between end-customers needing immediate repairs and verified local partners looking for consistent work opportunities. 📈
 
 ---
-## 🔄 How FixBuddy Works
-
-FixBuddy simplifies the process of finding and booking household services through a straightforward workflow:
-
-1. Explore Services: Browse available household services and use category filters to find the required service.
-2. Select a Service: Choose the service that matches your needs.
-3. Provide Details: Enter relevant information such as location, preferred schedule, and job requirements.
-4. Booking Process: Submit the booking details through the platform's booking workflow.
-5. Get Connected: Connect with local service professionals for household maintenance needs.
 
 ## ✨ Features & Scope 🚀
 

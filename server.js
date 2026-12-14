@@ -297,8 +297,8 @@ app.post("/api/bookings", async (req, res) => {
       JOIN users u ON pp.user_id = u.id
       WHERE u.email = ?`,
       [providerMockId === "pro-1" ? "rajesh.kumar@fixbuddy.mock" :
-       providerMockId === "pro-2" ? "meera.joseph@fixbuddy.mock" :
-       providerMockId === "pro-3" ? "suresh.patel@fixbuddy.mock" : null]
+        providerMockId === "pro-2" ? "meera.joseph@fixbuddy.mock" :
+          providerMockId === "pro-3" ? "suresh.patel@fixbuddy.mock" : null]
     );
 
     if (professionalRows.length === 0) {
