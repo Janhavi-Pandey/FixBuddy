@@ -85,6 +85,127 @@
   transform: scaleX(1);
 }
 
+.nav-dropdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.nav-dropdown-trigger-row {
+  display: flex;
+  align-items: center;
+}
+
+.nav-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nav-dropdown-caret {
+  transition: transform 0.2s ease;
+}
+
+.nav-dropdown:hover .nav-dropdown-caret,
+.nav-dropdown:focus-within .nav-dropdown-caret,
+.nav-dropdown-open .nav-dropdown-caret {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown-mobile-toggle {
+  display: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 6px;
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -12px;
+  min-width: 230px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(18, 22, 31, 0.98);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  z-index: 1005;
+}
+
+.nav-dropdown-menu-right {
+  left: auto;
+  right: 0;
+  min-width: 215px;
+}
+
+.nav-auth-dropdown .nav-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Invisible hover bridge so moving cursor to the menu never closes it */
+.nav-dropdown-menu::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu,
+.nav-dropdown-open .nav-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.nav-dropdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.nav-dropdown-item:hover,
+.nav-dropdown-item:focus-visible {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  transform: translateX(2px);
+}
+
+.nav-dropdown-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -199,6 +320,7 @@
     background: var(--bg-raised);
     border-left: 1px solid var(--border);
     box-shadow: -18px 0 38px rgba(0, 0, 0, 0.5);
+    overflow-y: auto;
     transform: translateX(105%);
     transition: transform 0.25s ease;
     z-index: 1001;
@@ -230,6 +352,47 @@
     width: 34px;
   }
 
+  .nav-dropdown {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-dropdown-trigger-row {
+    justify-content: space-between;
+  }
+
+  .nav-dropdown-trigger .nav-dropdown-caret {
+    display: none;
+  }
+
+  .nav-dropdown-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-dropdown-menu {
+    position: static;
+    display: none;
+    min-width: 0;
+    margin-bottom: 6px;
+    padding: 6px;
+    box-shadow: none;
+    background: var(--bg-card);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .nav-dropdown-menu::before {
+    display: none;
+  }
+
+  .nav-dropdown-open .nav-dropdown-menu {
+    display: block;
+  }
+
   .mobile-nav-auth {
     display: flex;
     align-items: center;
@@ -245,6 +408,27 @@
 
   .nav-login {
     display: none;
+  }
+
+  .nav-auth-dropdown {
+    display: none;
+  }
+
+  .mobile-auth-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mobile-auth-groups .nav-login,
+  .mobile-auth-groups .nav-link {
+    display: inline-flex;
+    padding: 10px 4px;
+  }
+
+  .mobile-auth-groups .nav-signup-button {
+    flex: 1;
   }
 
   .desktop-signup-button {
