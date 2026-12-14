@@ -1,0 +1,150 @@
+.promo {
+  padding: 0 0 80px;
+}
+
+.promo-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  background: linear-gradient(
+    120deg,
+    #241108 0%,
+    #150c08 55%,
+    #10131c 100%
+  );
+  border: 1px solid #3a2318;
+  border-radius: var(--radius-lg);
+  padding: 24px 36px;
+  overflow: hidden;
+}
+
+.promo-card::before {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -80px;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(
+    circle,
+    #ff6a3d33,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+/* New mascot image */
+.promo-mascot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 120px;
+  height: 130px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.promo-mascot img {
+  width: 150px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  transform: translateY(8px);
+}.promo-mascot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 120px;
+  height: 130px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.promo-mascot img {
+  width: 150px;
+  height: auto;
+  display: block;
+  transform: scale(1.5);
+  transform-origin: bottom center;
+}
+
+.promo-copy {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+}
+
+.promo-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-orange);
+  margin-bottom: 8px;
+}
+
+.promo-copy h3 {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.promo-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff14;
+  border: 1px dashed #ffffff3d;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  transition: background 0.15s ease;
+}
+
+.promo-code:hover {
+  background: #ffffff22;
+}
+
+.promo-cta {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  background: var(--accent-orange);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 14px 26px;
+  border-radius: var(--radius-pill);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.promo-cta:hover {
+  background: #ff7c53;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 720px) {
+  .promo-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 28px 22px;
+  }
+
+  .promo-mascot {
+    width: 130px;
+    height: 120px;
+  }
+
+  .promo-mascot img {
+    width: 150px;
+  }
+}
