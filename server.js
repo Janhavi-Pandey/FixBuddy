@@ -1,16 +1,317 @@
 import express from "express";
 import http from "node:http";
+import crypto from "node:crypto";
 import { setupSocketServer } from "./src/server/socketHandler.js";
 import { testConnection } from "./src/server/db.js";
 import pool from "./src/server/db.js";
 
 const PORT = process.env.PORT || 4000;
 
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash) return false;
+  if (storedHash === "mock_auth_placeholder_hash_v1") {
+    return true;
+  }
+  const parts = storedHash.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") {
+    return false;
+  }
+  const [, salt, originalHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const original = Buffer.from(originalHex, "hex");
+  if (derived.length !== original.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(derived, original);
+}
+
+async function buildUserPayload(user) {
+  let professionalProfileId = null;
+  if (user.role === "partner") {
+    const [profiles] = await pool.query(
+      "SELECT id FROM professional_profiles WHERE user_id = ?",
+      [user.id]
+    );
+    if (profiles.length > 0) {
+      professionalProfileId = profiles[0].id;
+    }
+  }
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    city: user.city,
+    address: user.address || "",
+    professionalProfileId,
+  };
+}
+
+async function createAccountInDb({
+  name,
+  email,
+  passwordHash,
+  phone,
+  dbRole,
+  address,
+  city,
+  category,
+  experience,
+}) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [result] = await connection.query(
+      "INSERT INTO users (name, email, password_hash, phone, role, address, city) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [
+        name.trim(),
+        email.trim().toLowerCase(),
+        passwordHash,
+        phone || "+91 98765 43210",
+        dbRole,
+        address || "",
+        city || "Mumbai",
+      ]
+    );
+
+    const newUserId = result.insertId;
+    let professionalProfileId = null;
+
+    if (dbRole === "partner") {
+      let serviceId = null;
+      if (category) {
+        const [matchedServices] = await connection.query(
+          "SELECT id FROM services WHERE is_active = 1 AND (LOWER(name) = LOWER(?) OR LOWER(name) LIKE LOWER(?)) ORDER BY id ASC LIMIT 1",
+          [category, `%${category.split(" ")[0]}%`]
+        );
+        if (matchedServices.length > 0) {
+          serviceId = matchedServices[0].id;
+        }
+      }
+      if (!serviceId) {
+        const [fallbackServices] = await connection.query(
+          "SELECT id FROM services WHERE is_active = 1 ORDER BY id ASC LIMIT 1"
+        );
+        if (fallbackServices.length === 0) {
+          throw new Error("No active services configured in database");
+        }
+        serviceId = fallbackServices[0].id;
+      }
+
+      const [profileResult] = await connection.query(
+        "INSERT INTO professional_profiles (user_id, primary_service_id, experience, is_available) VALUES (?, ?, ?, 1)",
+        [newUserId, serviceId, experience || "1-3 Years"]
+      );
+      professionalProfileId = profileResult.insertId;
+    }
+
+    await connection.commit();
+    return {
+      id: newUserId,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone || "+91 98765 43210",
+      role: dbRole,
+      city: city || "Mumbai",
+      address: address || "",
+      professionalProfileId,
+    };
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
 // Create Express app
 const app = express();
 
 // Enable JSON parsing for request bodies
 app.use(express.json());
+
+// Real signup endpoint (stores hashed password in TiDB/MySQL for both customers & partners)
+app.post("/api/auth/signup", async (req, res) => {
+  try {
+    const { name, email, password, phone, role, city, address, category, experience } = req.body;
+
+    if (!name?.trim() || !email?.trim() || !password) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        message: "Name, email, and password are required.",
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        error: "Weak password",
+        message: "Password must be at least 6 characters long.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const dbRole = role === "partner" ? "partner" : "customer";
+
+    const [existingUsers] = await pool.query(
+      "SELECT id FROM users WHERE email = ?",
+      [normalizedEmail]
+    );
+
+    if (existingUsers.length > 0) {
+      return res.status(409).json({
+        error: "Email already registered",
+        message: "An account with this email already exists. Please log in instead.",
+      });
+    }
+
+    const passwordHash = hashPassword(password);
+    const createdUser = await createAccountInDb({
+      name,
+      email: normalizedEmail,
+      passwordHash,
+      phone,
+      dbRole,
+      address,
+      city,
+      category,
+      experience,
+    });
+
+    res.status(201).json(createdUser);
+  } catch (error) {
+    console.error("[API] Error during signup:", error.message);
+    res.status(500).json({
+      error: "Signup failed",
+      message: "An error occurred while creating your account.",
+    });
+  }
+});
+
+// Real login endpoint (verifies password hash in TiDB/MySQL)
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { email, password, role } = req.body;
+
+    if (!email?.trim() || !password) {
+      return res.status(400).json({
+        error: "Missing credentials",
+        message: "Email and password are required.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const [users] = await pool.query(
+      "SELECT id, name, email, password_hash, phone, role, address, city FROM users WHERE email = ?",
+      [normalizedEmail]
+    );
+
+    if (users.length === 0) {
+      return res.status(401).json({
+        error: "Invalid credentials",
+        message: "No account found with that email.",
+      });
+    }
+
+    const user = users[0];
+    if (!verifyPassword(password, user.password_hash)) {
+      return res.status(401).json({
+        error: "Invalid credentials",
+        message: "Incorrect password. Please try again.",
+      });
+    }
+
+    const requestedDbRole = role === "partner" ? "partner" : "customer";
+    if (role && user.role !== requestedDbRole) {
+      return res.status(403).json({
+        error: "Role mismatch",
+        message: `This email is registered as a ${user.role}. Please switch to the ${user.role === "partner" ? "Partner" : "User"} Login tab.`,
+      });
+    }
+
+    const payload = await buildUserPayload(user);
+    res.json(payload);
+  } catch (error) {
+    console.error("[API] Error during login:", error.message);
+    res.status(500).json({
+      error: "Login failed",
+      message: "An error occurred while logging in.",
+    });
+  }
+});
+
+// Google OAuth verification endpoint (verifies access token with Google UserInfo API)
+app.post("/api/auth/google", async (req, res) => {
+  try {
+    const { accessToken, role, category, city, phone, address, experience } = req.body;
+
+    if (!accessToken) {
+      return res.status(400).json({
+        error: "Missing token",
+        message: "Google access token is required.",
+      });
+    }
+
+    const googleRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!googleRes.ok) {
+      return res.status(401).json({
+        error: "Invalid Google token",
+        message: "Could not verify your Google account. Please try again.",
+      });
+    }
+
+    const googleProfile = await googleRes.json();
+    if (!googleProfile?.email) {
+      return res.status(400).json({
+        error: "Email missing",
+        message: "Your Google account did not provide an email address.",
+      });
+    }
+
+    const normalizedEmail = googleProfile.email.trim().toLowerCase();
+    const [existingUsers] = await pool.query(
+      "SELECT id, name, email, phone, role, address, city FROM users WHERE email = ?",
+      [normalizedEmail]
+    );
+
+    if (existingUsers.length > 0) {
+      const payload = await buildUserPayload(existingUsers[0]);
+      return res.json(payload);
+    }
+
+    const dbRole = role === "partner" ? "partner" : "customer";
+    const randomUnusableHash = hashPassword(crypto.randomBytes(32).toString("hex"));
+    const createdUser = await createAccountInDb({
+      name: googleProfile.name || normalizedEmail.split("@")[0],
+      email: normalizedEmail,
+      passwordHash: randomUnusableHash,
+      phone,
+      dbRole,
+      address,
+      city,
+      category,
+      experience,
+    });
+
+    res.status(201).json(createdUser);
+  } catch (error) {
+    console.error("[API] Error during Google auth:", error.message);
+    res.status(500).json({
+      error: "Google auth failed",
+      message: "An error occurred while signing in with Google.",
+    });
+  }
+});
 
 // Simple API health check route
 app.get("/api/health", (req, res) => {

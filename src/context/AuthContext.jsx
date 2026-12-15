@@ -91,135 +91,165 @@ export function AuthProvider({ children }) {
     refreshPartnerIdentity();
   }, [user?.email, user?.role, user?.professionalProfileId]);
 
-  async function login({ email, password, role = "user" }) {
-    // Generate or fetch user mock object
-    const nameFromEmail = email.split("@")[0].replace(/[._]/g, " ");
-    const formattedName = nameFromEmail
-      .split(" ")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
-
-    const loggedInUser = {
-      id: "usr_" + Date.now(),
-      name: formattedName || (role === "partner" ? "Partner Pro" : "Valued Customer"),
-      email,
-      role: role || "user",
-      phone: "+91 98765 43210",
-      city: "Mumbai",
-      category: role === "partner" ? "Plumbing" : undefined,
-      rating: role === "partner" ? 4.9 : undefined,
-      completedJobs: role === "partner" ? 142 : undefined,
-      earnings: role === "partner" ? 48500 : undefined,
-      joinedAt: new Date().toISOString(),
+  function mapDbUserToSession(dbUser, extra = {}) {
+    return {
+      ...extra,
+      id: `usr_${dbUser.id}`,
+      dbId: dbUser.id,
+      name: dbUser.name,
+      email: dbUser.email,
+      phone: dbUser.phone,
+      role: dbUser.role, // "customer" or "partner"
+      city: dbUser.city || extra.city || "Mumbai",
+      address: dbUser.address || extra.address || "",
+      professionalProfileId: dbUser.professionalProfileId || null,
+      joinedAt: extra.joinedAt || new Date().toISOString(),
     };
+  }
 
-    // Bridge to database: ensure user exists and get numeric ID
-    try {
+  async function login({ email, password, role = "user", isDemo = false }) {
+    if (isDemo) {
+      const demoName = role === "partner" ? "Rajesh Kumar" : "Alex Customer";
       const response = await fetch("/api/users/ensure", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: loggedInUser.email,
-          name: loggedInUser.name,
-          phone: loggedInUser.phone,
-          role: loggedInUser.role,
-          city: loggedInUser.city,
+          email,
+          name: demoName,
+          phone: "+91 98765 43210",
+          role,
+          city: "Mumbai",
           address: "",
         }),
       });
 
-      if (response.ok) {
-        const dbUser = await response.json();
-        // Update with numeric database ID and database role
-        loggedInUser.dbId = dbUser.id;
-        loggedInUser.role = dbUser.role; // Use database role ("customer" or "partner")
-        // For partners, also store professional profile ID
-        if (dbUser.professionalProfileId) {
-          loggedInUser.professionalProfileId = dbUser.professionalProfileId;
-        }
-      } else {
-        const errorData = await response.json();
-        console.warn("[Auth] Failed to ensure user in database:", errorData.message);
-        // For partners, if the API fails (e.g., not a seeded partner), show error
-        if (role === "partner") {
-          throw new Error(errorData.message || "Partner account not found");
-        }
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Demo login failed");
       }
-    } catch (err) {
-      console.warn("[Auth] Error ensuring user in database:", err);
-      // For partners, fail if database lookup fails
-      if (role === "partner") {
-        throw err;
-      }
-      // For customers, continue with mock ID if API fails
+
+      const sessionUser = mapDbUserToSession(data, {
+        category: role === "partner" ? "Electrical" : undefined,
+      });
+      setUser(sessionUser);
+      return sessionUser;
     }
 
-    setUser(loggedInUser);
-    return loggedInUser;
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, role }),
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || "Invalid email or password");
+    }
+
+    const sessionUser = mapDbUserToSession(data);
+    setUser(sessionUser);
+    return sessionUser;
   }
 
   async function signup(data) {
-    const newUser = {
-      id: "usr_" + Date.now(),
-      name: data.name || (data.role === "partner" ? "Partner Pro" : "Valued Customer"),
-      email: data.email,
-      phone: data.phone || "+91 98765 00000",
-      role: data.role || "user",
-      city: data.city || "Mumbai",
-      address: data.address || "",
-      category: data.category || (data.role === "partner" ? "Plumbing" : undefined),
-      experience: data.experience || (data.role === "partner" ? "3-5 Years" : undefined),
-      latitude: data.latitude || null,
-      longitude: data.longitude || null,
-      rating: data.role === "partner" ? 5.0 : undefined,
-      completedJobs: data.role === "partner" ? 0 : undefined,
-      earnings: data.role === "partner" ? 0 : undefined,
-      joinedAt: new Date().toISOString(),
-    };
+    const response = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        phone: data.phone,
+        role: data.role || "user",
+        city: data.city || "Mumbai",
+        address: data.address || "",
+        category: data.category,
+        experience: data.experience,
+      }),
+    });
 
-    // Bridge to database: ensure user exists and get numeric ID
-    try {
-      const response = await fetch("/api/users/ensure", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: newUser.email,
-          name: newUser.name,
-          phone: newUser.phone,
-          role: newUser.role,
-          city: newUser.city,
-          address: newUser.address,
-        }),
-      });
-
-      if (response.ok) {
-        const dbUser = await response.json();
-        // Update with numeric database ID and database role
-        newUser.dbId = dbUser.id;
-        newUser.role = dbUser.role; // Use database role ("customer" or "partner")
-        // For partners, also store professional profile ID
-        if (dbUser.professionalProfileId) {
-          newUser.professionalProfileId = dbUser.professionalProfileId;
-        }
-      } else {
-        const errorData = await response.json();
-        console.warn("[Auth] Failed to ensure user in database:", errorData.message);
-        // For partners, if the API fails (e.g., not a seeded partner), show error
-        if (data.role === "partner") {
-          throw new Error(errorData.message || "Partner account not found");
-        }
-      }
-    } catch (err) {
-      console.warn("[Auth] Error ensuring user in database:", err);
-      // For partners, fail if database lookup fails
-      if (data.role === "partner") {
-        throw err;
-      }
-      // For customers, continue with mock ID if API fails
+    const dbUser = await response.json();
+    if (!response.ok) {
+      throw new Error(dbUser.message || "Failed to create account");
     }
 
-    setUser(newUser);
-    return newUser;
+    const sessionUser = mapDbUserToSession(dbUser, {
+      category: data.role === "partner" ? data.category : undefined,
+      experience: data.role === "partner" ? data.experience : undefined,
+      latitude: data.latitude || null,
+      longitude: data.longitude || null,
+    });
+
+    setUser(sessionUser);
+    return sessionUser;
+  }
+
+  function loginWithGoogle(options = {}) {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      return Promise.reject(
+        new Error(
+          "Google Sign-In is not configured yet (missing VITE_GOOGLE_CLIENT_ID)."
+        )
+      );
+    }
+
+    if (!window.google?.accounts?.oauth2) {
+      return Promise.reject(
+        new Error("Google Sign-In script is still loading. Please try again.")
+      );
+    }
+
+    return new Promise((resolve, reject) => {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "openid email profile",
+        prompt: "select_account",
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error || !tokenResponse.access_token) {
+            reject(
+              new Error(
+                tokenResponse.error_description || "Google sign-in was cancelled."
+              )
+            );
+            return;
+          }
+
+          try {
+            const res = await fetch("/api/auth/google", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                accessToken: tokenResponse.access_token,
+                role: options.role || "user",
+                category: options.category,
+                city: options.city,
+                phone: options.phone,
+                address: options.address,
+                experience: options.experience,
+              }),
+            });
+
+            const dbUser = await res.json();
+            if (!res.ok) {
+              reject(new Error(dbUser.message || "Google authentication failed."));
+              return;
+            }
+
+            const sessionUser = mapDbUserToSession(dbUser, {
+              category:
+                dbUser.role === "partner" ? options.category : undefined,
+            });
+            setUser(sessionUser);
+            resolve(sessionUser);
+          } catch (err) {
+            reject(err);
+          }
+        },
+      });
+
+      tokenClient.requestAccessToken();
+    });
   }
 
   function logout() {
@@ -231,7 +261,9 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, signup, logout, updateUser }}>
+    <AuthContext.Provider
+      value={{ user, login, signup, loginWithGoogle, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
