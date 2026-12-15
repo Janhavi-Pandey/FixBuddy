@@ -79,7 +79,7 @@ function getClosestCity(lat, lng) {
 export default function Signup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { signup, user } = useAuth();
+  const { signup, loginWithGoogle, user } = useAuth();
 
   const redirectPath = searchParams.get("redirect") || "/";
   const initialRole = searchParams.get("role") === "partner" ? "partner" : "user";
@@ -194,7 +194,7 @@ export default function Signup() {
     }
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -203,39 +203,58 @@ export default function Signup() {
       return;
     }
 
+    if (form.password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+
     if (!form.city || form.city === "Select City" || form.city === "DEVICE_LOCATION") {
       setError("Please select a city or allow location access to continue.");
       return;
     }
 
-    const created = signup({
-      ...form,
-      role,
-    });
+    try {
+      const created = await signup({
+        ...form,
+        role,
+      });
 
-    if (created.role === "partner") {
-      navigate("/partner-dashboard");
-    } else {
-      navigate(redirectPath !== "/" ? redirectPath : "/services");
-      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+      if (created.role === "partner") {
+        navigate("/partner-dashboard");
+      } else {
+        navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+      }
+    } catch (err) {
+      setError(err.message || "Failed to create account. Please try again.");
     }
   }
 
-  function handleSocialAuth(provider) {
-    const socialUser = signup({
-      name: `${provider} ${role === "partner" ? "Partner" : "User"}`,
-      email: `${provider.toLowerCase()}.${role}@fixbuddy.com`,
-      phone: "+91 98765 00000",
-      role,
-      category: form.category,
-      city: form.city,
-    });
+  async function handleSocialAuth(provider) {
+    setError("");
+    if (provider === "Apple") {
+      setError(
+        "Apple Sign-In requires an Apple Developer Service ID. Please use Google or email/password."
+      );
+      return;
+    }
 
-    if (socialUser.role === "partner") {
-      navigate("/partner-dashboard");
-    } else {
-      navigate(redirectPath !== "/" ? redirectPath : "/services");
-      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+    try {
+      const socialUser = await loginWithGoogle({
+        role,
+        category: form.category,
+        city: form.city,
+        phone: form.phone,
+        address: form.address,
+        experience: form.experience,
+      });
+
+      if (socialUser.role === "partner") {
+        navigate("/partner-dashboard");
+      } else {
+        navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+      }
+    } catch (err) {
+      setError(err.message || "Google sign-in failed.");
     }
   }
 

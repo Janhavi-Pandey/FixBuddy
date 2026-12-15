@@ -35,7 +35,7 @@ const AppleIcon = ({ size = 18 }) => (
 export default function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, signup, user } = useAuth();
+  const { login, loginWithGoogle, user } = useAuth();
 
   const redirectPath = searchParams.get("redirect") || "/";
   const initialRole = searchParams.get("role") === "partner" ? "partner" : "user";
@@ -44,6 +44,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const roleParam = searchParams.get("role");
@@ -66,7 +67,7 @@ export default function Login() {
     }
   }, [user, navigate, redirectPath]);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -75,39 +76,68 @@ export default function Login() {
       return;
     }
 
-    const loggedUser = login({ email, password, role });
-    if (loggedUser.role === "partner") {
-      navigate("/partner-dashboard");
-    } else {
-      navigate(redirectPath);
-      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+    setLoading(true);
+    try {
+      const loggedUser = await login({ email, password, role });
+      if (loggedUser.role === "partner") {
+        navigate("/partner-dashboard");
+      } else {
+        navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+      }
+    } catch (err) {
+      setError(err.message || "Failed to log in. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }
 
-  function handleSocialAuth(provider) {
-    const socialUser = signup({
-      name: `${provider} ${role === "partner" ? "Partner" : "User"}`,
-      email: `${provider.toLowerCase()}.${role}@fixbuddy.com`,
-      phone: "+91 98765 00000",
-      role,
-    });
+  async function handleSocialAuth(provider) {
+    setError("");
+    if (provider === "Apple") {
+      setError(
+        "Apple Sign-In requires an Apple Developer Service ID. Please use Google or email/password."
+      );
+      return;
+    }
 
-    if (socialUser.role === "partner") {
-      navigate("/partner-dashboard");
-    } else {
-      navigate(redirectPath !== "/" ? redirectPath : "/services");
-      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+    setLoading(true);
+    try {
+      const socialUser = await loginWithGoogle({ role });
+      if (socialUser.role === "partner") {
+        navigate("/partner-dashboard");
+      } else {
+        navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+      }
+    } catch (err) {
+      setError(err.message || "Google sign-in failed.");
+    } finally {
+      setLoading(false);
     }
   }
 
-  function handleDemoLogin(demoRole) {
-    const demoEmail = demoRole === "partner" ? "pro.plumber@fixbuddy.com" : "alex.customer@fixbuddy.com";
-    const loggedUser = login({ email: demoEmail, password: "password123", role: demoRole });
-    if (loggedUser.role === "partner") {
-      navigate("/partner-dashboard");
-    } else {
-      navigate(redirectPath !== "/" ? redirectPath : "/services");
-      navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+  async function handleDemoLogin(demoRole) {
+    setError("");
+    setLoading(true);
+    try {
+      const demoEmail =
+        demoRole === "partner"
+          ? "rajesh.kumar@fixbuddy.mock"
+          : "alex.customer@fixbuddy.mock";
+      const loggedUser = await login({
+        email: demoEmail,
+        password: "password123",
+        role: demoRole,
+        isDemo: true,
+      });
+      if (loggedUser.role === "partner") {
+        navigate("/partner-dashboard");
+      } else {
+        navigate(redirectPath !== "/" ? redirectPath : "/dashboard");
+      }
+    } catch (err) {
+      setError(err.message || "Demo login failed.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -240,9 +270,10 @@ export default function Login() {
 
               <button
                 type="submit"
+                disabled={loading}
                 className={`auth-submit-btn ${role === "partner" ? "partner-btn" : ""}`}
               >
-                Log In as {role === "partner" ? "Partner" : "User"}
+                {loading ? "Logging in..." : `Log In as ${role === "partner" ? "Partner" : "User"}`}
                 <ArrowRight size={16} />
               </button>
             </form>
